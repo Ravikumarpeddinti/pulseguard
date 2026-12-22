@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseGuard — Real-Time Observability & Incident Triage</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #12192f;
+      --surface-2: #18223f;
+      --border: #243256;
+      --text: #e6edf7;
+      --muted: #8ea0c2;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand span { font-size: 12px; color: var(--muted); display: block; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .pill {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      text-decoration: none; font-weight: 600;
+    }
+    .pill:hover { background: rgba(56, 189, 248, 0.22); }
+    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 18px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .kpi-value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .card-title { font-size: 14px; font-weight: 700; letter-spacing: 0.3px; }
+    canvas { width: 100%; height: 220px; background: #0d1428; border-radius: 8px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+    }
+    .HEALTHY, .RESOLVED, .INFO, .PASS { background: rgba(34,197,94,0.16); color: #4ade80; }
+    .DEGRADED, .ACKNOWLEDGED, .WARN, .MEDIUM { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .CRITICAL, .OPEN, .ERROR, .HIGH, .FAIL { background: rgba(239,68,68,0.18); color: #f87171; }
+    .chaos-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input, button {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button.danger { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    button.danger:hover { background: rgba(239,68,68,0.32); }
+    button.primary { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); color: #7dd3fc; }
+    button.primary:hover { background: rgba(56,189,248,0.3); }
+    button.sm { padding: 4px 9px; font-size: 11px; }
+    .incident-list { display: grid; gap: 10px; max-height: 360px; overflow-y: auto; }
+    .incident-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; display: grid; gap: 6px;
+    }
+    .incident-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hint { font-size: 12px; color: #cbd5e1; background: rgba(15, 23, 42, 0.7); padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--accent); }
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #090e1c; border: 1px solid var(--border);
+      border-radius: 8px; max-height: 300px; overflow-y: auto; padding: 8px 10px;
+      display: grid; gap: 6px;
+    }
+    .log-row { display: grid; grid-template-columns: 74px 66px 135px 1fr; gap: 8px; align-items: baseline; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot" id="liveDot"></div>
+      <div>
+        <h1>PulseGuard</h1>
+        <span>Real-Time API Observability, Statistical Anomaly Detection &amp; Incident Triage</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="pill" id="streamStatus">SSE: Connecting...</span>
+      <a class="pill" href="/docs" target="_blank">OpenAPI Docs</a>
+      <a class="pill" href="/api/v1/incidents/export.csv">Export Incidents CSV</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Active Services</div><div class="kpi-value" id="kpiServices">--</div><div class="kpi-sub">Monitored microservices</div></div>
+      <div class="kpi"><div class="kpi-label">Global P95 Latency</div><div class="kpi-value" id="kpiP95">-- ms</div><div class="kpi-sub">Rolling 200-req window</div></div>
+      <div class="kpi"><div class="kpi-label">5xx Error Rate</div><div class="kpi-value" id="kpiErr">--%</div><div class="kpi-sub">Real-time SLA tracker</div></div>
+      <div class="kpi"><div class="kpi-label">SLA Uptime</div><div class="kpi-value" id="kpiSla">--%</div><div class="kpi-sub">Target: 99.90%</div></div>
+      <div class="kpi"><div class="kpi-label">Open Incidents</div><div class="kpi-value" id="kpiIncidents">--</div><div class="kpi-sub" id="kpiMttr">MTTR: --</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Chaos Engineering &amp; Synthetic QA Controls</div>
+        <span class="muted" id="activeFaultLabel">Active Faults: None</span>
+      </div>
+      <div class="chaos-bar">
+        <select id="chaosService">
+          <option value="payment-gateway">payment-gateway</option>
+          <option value="auth-service">auth-service</option>
+          <option value="order-api">order-api</option>
+          <option value="inventory-sync">inventory-sync</option>
+          <option value="notification-worker">notification-worker</option>
+        </select>
+        <select id="chaosFault">
+          <option value="latency_spike">Latency Spike (Z-Score Anomaly)</option>
+          <option value="error_cascade">5xx Error Cascade</option>
+          <option value="db_pool_exhaustion">DB Connection Pool Exhaustion</option>
+          <option value="memory_pressure">Memory Leak / GC Saturation</option>
+        </select>
+        <button class="danger" onclick="injectChaos()">Inject Chaos Fault</button>
+        <button onclick="clearChaos()">Clear Faults</button>
+        <button class="primary" onclick="runSynthetic()">Run Synthetic QA Probe</button>
+        <span class="muted" id="probeResult"></span>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Live Latency Telemetry Stream (ms) — Red Markers = Detected Anomalies</div>
+          <span class="muted" id="chartMeta">Last 60 events</span>
+        </div>
+        <canvas id="latencyChart" width="840" height="220"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Microservice Health Matrix</div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Service</th><th>P95</th><th>Err %</th><th>CPU/MEM</th><th>Status</th></tr>
+          </thead>
+          <tbody id="serviceTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Active Incident Triage Queue (Deduplicated)</div>
+          <button class="sm" onclick="refreshAll()">Refresh</button>
+        </div>
+        <div class="incident-list" id="incidentList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Live Structured Log Tail</div>
+          <div style="display:flex; gap:8px;">
+            <select id="logLevel" onchange="loadLogs()">
+              <option value="">ALL LEVELS</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="ERROR">ERROR</option>
+              <option value="WARN">WARN</option>
+              <option value="INFO">INFO</option>
+            </select>
+            <input id="logSearch" placeholder="Filter message / trace..." oninput="loadLogs()" />
+          </div>
+        </div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let metricsBuffer = [];
+
+    function drawChart() {
+      const canvas = document.getElementById("latencyChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const pts = metricsBuffer.slice(-60);
+      if (!pts.length) return;
+      const maxVal = Math.max(200, ...pts.map(p => p.latency_ms)) * 1.15;
+
+      // Grid lines
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Latency line
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const x = (idx / Math.max(1, pts.length - 1)) * (w - 30) + 15;
+        const y = h - 20 - (p.latency_ms / maxVal) * (h - 38);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Anomaly dots
+      pts.forEach((p, idx) => {
+        if (!p.is_anomaly) return;
+        const x = (idx / Math.max(1, pts.length - 1)) * (w - 30) + 15;
+        const y = h - 20 - (p.latency_ms / maxVal) * (h - 38);
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px monospace";
+      ctx.fillText(`Peak: ${Math.round(maxVal / 1.15)}ms`, 12, 16);
+    }
+
+    async function loadOverview() {
+      const res = await fetch("/api/v1/overview");
+      const data = await res.json();
+      document.getElementById("kpiServices").textContent = data.active_services;
+      document.getElementById("kpiP95").textContent = `${data.global_p95_ms} ms`;
+      document.getElementById("kpiErr").textContent = `${data.error_rate_pct}%`;
+      document.getElementById("kpiSla").textContent = `${data.sla_uptime_pct}%`;
+      document.getElementById("kpiIncidents").textContent = data.open_incidents;
+      document.getElementById("kpiMttr").textContent =
+        data.mttr_seconds != null ? `Avg MTTR: ${data.mttr_seconds}s` : "MTTR: No resolved yet";
+
+      const faults = data.active_faults || [];
+      document.getElementById("activeFaultLabel").textContent = faults.length
+        ? "Active Faults: " + faults.map(f => `${f.service} (${f.fault_type}, ${f.remaining_seconds}s)`).join(" | ")
+        : "Active Faults: None";
+
+      const tbody = document.getElementById("serviceTable");
+      tbody.innerHTML = data.services.map(s => `
+        <tr>
+          <td><strong>${s.service}</strong></td>
+          <td>${s.p95_ms} ms</td>
+          <td>${s.error_rate_pct}%</td>
+          <td>${s.cpu_pct}% / ${s.memory_pct}%</td>
+          <td><span class="badge ${s.health}">${s.health}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadIncidents() {
+      const res = await fetch("/api/v1/incidents?limit=25");
+      const items = await res.json();
+      const el = document.getElementById("incidentList");
+      if (!items.length) {
+        el.innerHTML = `<div class="muted">No incidents detected. Use Chaos Controls above to test real-time anomaly detection.</div>`;
+        return;
+      }
+      el.innerHTML = items.map(inc => `
+        <div class="incident-item">
+          <div class="incident-top">
+            <div>
+              <span class="badge ${inc.severity}">${inc.severity}</span>
+              <span class="badge ${inc.status}">${inc.status}</span>
+              <strong>#${inc.id} ${inc.service}</strong>
+              <span class="muted">(${inc.occurrence_count}x)</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              ${inc.status === "OPEN" ? `<button class="sm" onclick="updateIncident(${inc.id}, 'ACKNOWLEDGED')">Acknowledge</button>` : ""}
+              ${inc.status !== "RESOLVED" ? `<button class="sm primary" onclick="updateIncident(${inc.id}, 'RESOLVED')">Resolve</button>` : ""}
+            </div>
+          </div>
+          <div>${inc.title}</div>
+          <div class="hint"><strong>Probable Root Cause:</strong> ${inc.root_cause_hint}</div>
+        </div>
+      `).join("");
+    }
+
+    async function loadLogs() {
+      const level = document.getElementById("logLevel").value;
+      const search = document.getElementById("logSearch").value;
+      const params = new URLSearchParams({ limit: "40" });
+      if (level) params.set("level", level);
+      if (search) params.set("search", search);
+      const res = await fetch(`/api/v1/logs?${params}`);
+      const logs = await res.json();
+      document.getElementById("logBox").innerHTML = logs.map(l => `
+        <div class="log-row">
+          <span class="muted">${(l.created_at || "").slice(11, 19)}</span>
+          <span class="badge ${l.level}">${l.level}</span>
+          <span style="color:#7dd3fc;">${l.service}</span>
+          <span>${l.message}</span>
+        </div>
+      `).join("");
+    }
+
+    async function loadMetrics() {
+      const res = await fetch("/api/v1/metrics?limit=60");
+      metricsBuffer = await res.json();
+      drawChart();
+    }
+
+    async function injectChaos() {
+      const service = document.getElementById("chaosService").value;
+      const fault_type = document.getElementById("chaosFault").value;
+      await fetch("/api/v1/chaos/inject", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ service, fault_type, duration_seconds: 25 }),
+      });
+      await refreshAll();
+    }
+
+    async function clearChaos() {
+      await fetch("/api/v1/chaos/clear", { method: "POST" });
+      await loadOverview();
+    }
+
+    async function runSynthetic() {
+      const service = document.getElementById("chaosService").value;
+      const res = await fetch("/api/v1/synthetic/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ service, endpoint: "/health", max_latency_ms: 250, expected_status: 200 }),
+      });
+      const data = await res.json();
+      const tag = data.passed ? "PASS" : "FAIL";
+      document.getElementById("probeResult").innerHTML =
+        `<span class="badge ${tag}">${tag}</span> ${data.detail}`;
+    }
+
+    async function updateIncident(id, status) {
+      await fetch(`/api/v1/incidents/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, resolution_note: `Updated via dashboard to ${status}` }),
+      });
+      await Promise.all([loadIncidents(), loadOverview()]);
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadOverview(), loadMetrics(), loadIncidents(), loadLogs()]);
+    }
+
+    function connectSSE() {
+      const evt = new EventSource("/api/v1/stream");
+      evt.addEventListener("connected", () => {
+        document.getElementById("streamStatus").textContent = "SSE: Live";
+      });
+      evt.addEventListener("metric", (e) => {
+        metricsBuffer.push(JSON.parse(e.data));
+        if (metricsBuffer.length > 80) metricsBuffer.shift();
+        drawChart();
+      });
+      evt.addEventListener("incident", () => { loadIncidents(); loadOverview(); });
+      evt.onerror = () => {
+        document.getElementById("streamStatus").textContent = "SSE: Reconnecting...";
+      };
+    }
+
+    refreshAll();
+    connectSSE();
+    setInterval(() => { loadOverview(); loadLogs(); }, 2500);
+  </script>
+</body>
+</html>
