@@ -56,7 +56,7 @@ flowchart LR
 
 ### Option 1: Run Locally (Python 3.11+)
 ```bash
-git clone https://github.com/<your-username>/pulseguard.git
+git clone https://github.com/Ravikumarpeddinti/pulseguard.git
 cd pulseguard
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate

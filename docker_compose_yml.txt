@@ -1,0 +1,15 @@
+services:
+  pulseguard:
+    build: .
+    container_name: pulseguard-engine
+    ports:
+      - "8000:8000"
+    environment:
+      - PULSEGUARD_DB_PATH=/data/pulseguard.db
+      - PULSEGUARD_SIMULATOR=true
+    volumes:
+      - pulseguard_data:/data
+    restart: unless-stopped
+
+volumes:
+  pulseguard_data:
