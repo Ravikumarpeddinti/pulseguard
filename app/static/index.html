@@ -1,15 +1,16 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseGuard — Real-Time Observability & Incident Triage</title>
+  <title>PulseGuard – SRE Telemetry &amp; Incident Triage</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --surface: #12192f;
-      --surface-2: #18223f;
-      --border: #243256;
+      --bg: #070b18;
+      --surface: rgba(15, 23, 46, 0.62);
+      --surface-2: rgba(22, 33, 64, 0.72);
+      --border: rgba(96, 132, 214, 0.22);
+      --border-bright: rgba(56, 189, 248, 0.45);
       --text: #e6edf7;
       --muted: #8ea0c2;
       --accent: #38bdf8;
@@ -18,106 +19,299 @@
       --red: #ef4444;
       --purple: #a78bfa;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at 18% 12%, #131f42 0%, #070b18 55%, #040711 100%);
       color: var(--text);
-      line-height: 1.45;
-      min-height: 100vh;
+      overflow-x: hidden;
     }
+    @media (pointer: fine) {
+      body, a, button, select, input { cursor: none !important; }
+    }
+
+    /* 3D Ambient Depth Grid Background */
+    .bg-ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      perspective: 900px;
+    }
+    .bg-grid-plane {
+      position: absolute;
+      left: -30%;
+      right: -30%;
+      top: 18%;
+      bottom: -45%;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(167, 139, 250, 0.09) 1px, transparent 1px);
+      background-size: 48px 48px;
+      transform: rotateX(64deg) translateZ(-120px);
+      transform-origin: center top;
+      mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 20%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 20%, transparent 75%);
+      animation: gridDrift 18s linear infinite;
+    }
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.32;
+    }
+    .bg-orb-1 {
+      width: 420px; height: 420px;
+      top: -120px; left: -80px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 70%);
+    }
+    .bg-orb-2 {
+      width: 460px; height: 460px;
+      bottom: -140px; right: -100px;
+      background: radial-gradient(circle, rgba(167, 139, 250, 0.45), transparent 70%);
+    }
+    @keyframes gridDrift {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 48px; }
+    }
+
+    /* Custom Animated Cursor */
+    .cursor-dot, .cursor-halo {
+      position: fixed;
+      top: 0; left: 0;
+      pointer-events: none;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      display: none;
+    }
+    @media (pointer: fine) {
+      .cursor-dot, .cursor-halo { display: block; }
+    }
+    .cursor-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent), 0 0 24px rgba(56, 189, 248, 0.65);
+    }
+    .cursor-halo {
+      width: 32px;
+      height: 32px;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .cursor-halo.active {
+      width: 52px;
+      height: 52px;
+      border-color: rgba(167, 139, 250, 0.85);
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: 0 0 18px rgba(167, 139, 250, 0.35);
+    }
+
+    /* Header & Animated SVG Logo */
     header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 14px 24px;
-      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      background: rgba(9, 14, 30, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
     .brand { display: flex; align-items: center; gap: 12px; }
+    .pg-logo-wrap { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+    .pg-logo { width: 40px; height: 40px; overflow: visible; }
+    .pg-ring { transform-origin: 22px 22px; animation: pgSpin 8s linear infinite; }
+    .pg-wave {
+      stroke-dasharray: 84;
+      stroke-dashoffset: 84;
+      animation: pgPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pgSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pgPulse {
+      0% { stroke-dashoffset: 84; opacity: 0.45; }
+      50% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: -84; opacity: 0.45; }
+    }
     .brand-dot {
-      width: 11px; height: 11px; border-radius: 50%;
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 12px var(--green);
-      animation: pulse 1.8s infinite;
+      box-shadow: 0 0 10px var(--green);
     }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
-    .brand span { font-size: 12px; color: var(--muted); display: block; }
-    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .brand h1 { font-size: 18px; margin: 0; letter-spacing: 0.2px; }
+    .brand span { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .pill {
-      font-size: 12px; padding: 5px 10px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.12); color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      text-decoration: none; font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
     }
-    .pill:hover { background: rgba(56, 189, 248, 0.22); }
-    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 18px; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
-    .kpi {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px 18px;
+    .pill:hover {
+      border-color: var(--border-bright);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.16);
     }
-    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
-    .kpi-value { font-size: 26px; font-weight: 700; margin-top: 6px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
-    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      gap: 16px;
+      perspective: 1400px;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .card-title { font-size: 14px; font-weight: 700; letter-spacing: 0.3px; }
-    canvas { width: 100%; height: 220px; background: #0d1428; border-radius: 8px; border: 1px solid var(--border); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; }
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
     }
-    .HEALTHY, .RESOLVED, .INFO, .PASS { background: rgba(34,197,94,0.16); color: #4ade80; }
-    .DEGRADED, .ACKNOWLEDGED, .WARN, .MEDIUM { background: rgba(245,158,11,0.16); color: #fbbf24; }
-    .CRITICAL, .OPEN, .ERROR, .HIGH, .FAIL { background: rgba(239,68,68,0.18); color: #f87171; }
+    .kpi, .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 34px rgba(2, 6, 23, 0.45);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, border-color 0.22s ease, box-shadow 0.22s ease;
+      will-change: transform;
+    }
+    .kpi:hover, .card:hover {
+      border-color: var(--border-bright);
+      box-shadow: 0 18px 42px rgba(8, 22, 54, 0.65), 0 0 22px rgba(56, 189, 248, 0.12);
+    }
+    .kpi .label, .card-title h2, .kpi .value {
+      transform: translateZ(14px);
+    }
+    .kpi .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi .value { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
+    .card-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
+    .card-title h2 { font-size: 15px; margin: 0; }
+    .muted { color: var(--muted); font-size: 12px; }
+
     .chaos-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     select, input, button {
-      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; font-size: 13px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 13px;
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
     }
-    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
-    button.danger { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
-    button.danger:hover { background: rgba(239,68,68,0.32); }
-    button.primary { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); color: #7dd3fc; }
-    button.primary:hover { background: rgba(56,189,248,0.3); }
-    button.sm { padding: 4px 9px; font-size: 11px; }
-    .incident-list { display: grid; gap: 10px; max-height: 360px; overflow-y: auto; }
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+    button { font-weight: 600; }
+    button:hover { border-color: var(--border-bright); transform: translateY(-1px); }
+    button.primary { background: linear-gradient(135deg, #0ea5e9, #38bdf8); color: #031526; border-color: transparent; }
+    button.danger { background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; border-color: transparent; }
+    button.sm { padding: 5px 9px; font-size: 11px; border-radius: 7px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(96, 132, 214, 0.16); }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .healthy, .resolved { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .degraded, .medium, .acknowledged { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
+    .critical, .high, .open { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+
+    canvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+      background: rgba(7, 12, 26, 0.7);
+      border-radius: 10px;
+      border: 1px solid rgba(96, 132, 214, 0.2);
+    }
+
+    .incident-list, .log-box { max-height: 290px; overflow-y: auto; display: grid; gap: 8px; }
     .incident-item {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px 14px; display: grid; gap: 6px;
+      border: 1px solid rgba(96, 132, 214, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: rgba(11, 17, 36, 0.72);
     }
-    .incident-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .hint { font-size: 12px; color: #cbd5e1; background: rgba(15, 23, 42, 0.7); padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--accent); }
-    .log-box {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px; background: #090e1c; border: 1px solid var(--border);
-      border-radius: 8px; max-height: 300px; overflow-y: auto; padding: 8px 10px;
-      display: grid; gap: 6px;
+    .incident-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .incident-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
+    .log-row {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(9, 14, 30, 0.78);
+      border-left: 3px solid var(--border);
     }
-    .log-row { display: grid; grid-template-columns: 74px 66px 135px 1fr; gap: 8px; align-items: baseline; }
-    .muted { color: var(--muted); }
+    .log-ERROR { border-left-color: var(--red); }
+    .log-WARN { border-left-color: var(--amber); }
+    .log-INFO { border-left-color: var(--accent); }
+
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      header { padding: 12px 14px; }
+      main { padding: 14px; }
+    }
   </style>
 </head>
 <body>
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-grid-plane"></div>
+  </div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <div class="cursor-halo" id="cursorHalo" aria-hidden="true"></div>
+
   <header>
     <div class="brand">
-      <div class="brand-dot" id="liveDot"></div>
+      <div class="pg-logo-wrap">
+        <svg class="pg-logo" viewBox="0 0 44 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="pgRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#a78bfa" />
+              <stop offset="100%" stop-color="#22c55e" />
+            </linearGradient>
+          </defs>
+          <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(56, 189, 248, 0.16)" stroke-width="2" />
+          <circle class="pg-ring" cx="22" cy="22" r="18" fill="none" stroke="url(#pgRingGrad)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="78 36" />
+          <polyline class="pg-wave" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="7,23 14,23 18,12 22,32 27,16 30,23 37,23" />
+        </svg>
+        <div class="brand-dot" id="liveDot"></div>
+      </div>
       <div>
         <h1>PulseGuard</h1>
-        <span>Real-Time API Observability, Statistical Anomaly Detection &amp; Incident Triage</span>
+        <span>Statistical Drift Detection, SLO Telemetry &amp; Incident Triage</span>
       </div>
     </div>
     <div class="header-actions">
@@ -129,17 +323,18 @@
 
   <main>
     <section class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Active Services</div><div class="kpi-value" id="kpiServices">--</div><div class="kpi-sub">Monitored microservices</div></div>
-      <div class="kpi"><div class="kpi-label">Global P95 Latency</div><div class="kpi-value" id="kpiP95">-- ms</div><div class="kpi-sub">Rolling 200-req window</div></div>
-      <div class="kpi"><div class="kpi-label">5xx Error Rate</div><div class="kpi-value" id="kpiErr">--%</div><div class="kpi-sub">Real-time SLA tracker</div></div>
-      <div class="kpi"><div class="kpi-label">SLA Uptime</div><div class="kpi-value" id="kpiSla">--%</div><div class="kpi-sub">Target: 99.90%</div></div>
-      <div class="kpi"><div class="kpi-label">Open Incidents</div><div class="kpi-value" id="kpiIncidents">--</div><div class="kpi-sub" id="kpiMttr">MTTR: --</div></div>
+      <div class="kpi"><div class="label">Active Services</div><div class="value" id="kpiServices">--</div></div>
+      <div class="kpi"><div class="label">SLO Burn Rate / P99 Latency</div><div class="value" id="kpiP95">-- ms</div></div>
+      <div class="kpi"><div class="label">Error Rate</div><div class="value" id="kpiErr">-- %</div></div>
+      <div class="kpi"><div class="label">SLO Availability</div><div class="value" id="kpiSla">-- %</div></div>
+      <div class="kpi"><div class="label">Open Incidents</div><div class="value" id="kpiIncidents">--</div></div>
+      <div class="kpi"><div class="label">MTTR</div><div class="value" id="kpiMttr">-- s</div></div>
     </section>
 
     <section class="card">
-      <div class="card-header">
-        <div class="card-title">Chaos Engineering &amp; Synthetic QA Controls</div>
-        <span class="muted" id="activeFaultLabel">Active Faults: None</span>
+      <div class="card-title">
+        <h2>Fault Injection &amp; Synthetic Probes</h2>
+        <span class="muted" id="activeFaultLabel">All endpoints within threshold</span>
       </div>
       <div class="chaos-bar">
         <select id="chaosService">
@@ -150,35 +345,33 @@
           <option value="notification-worker">notification-worker</option>
         </select>
         <select id="chaosFault">
-          <option value="latency_spike">Latency Spike (Z-Score Anomaly)</option>
-          <option value="error_cascade">5xx Error Cascade</option>
-          <option value="db_pool_exhaustion">DB Connection Pool Exhaustion</option>
-          <option value="memory_pressure">Memory Leak / GC Saturation</option>
+          <option value="latency_spike">latency_spike</option>
+          <option value="error_cascade">error_cascade</option>
+          <option value="db_pool_exhaustion">db_pool_exhaustion</option>
+          <option value="memory_pressure">memory_pressure</option>
         </select>
-        <button class="danger" onclick="injectChaos()">Inject Chaos Fault</button>
+        <button class="danger" onclick="injectChaos()">Inject Fault (45s)</button>
         <button onclick="clearChaos()">Clear Faults</button>
-        <button class="primary" onclick="runSynthetic()">Run Synthetic QA Probe</button>
+        <button class="primary" onclick="runSynthetic()">Run Synthetic Probe</button>
         <span class="muted" id="probeResult"></span>
       </div>
     </section>
 
     <section class="grid-2">
       <div class="card">
-        <div class="card-header">
-          <div class="card-title">Live Latency Telemetry Stream (ms) — Red Markers = Detected Anomalies</div>
-          <span class="muted" id="chartMeta">Last 60 events</span>
+        <div class="card-title">
+          <h2>Live Request Telemetry (ms) &middot; Red Markers = Statistical Drift</h2>
+          <span class="muted" id="chartMeta">Last 60 samples</span>
         </div>
         <canvas id="latencyChart" width="840" height="220"></canvas>
       </div>
-
       <div class="card">
-        <div class="card-header">
-          <div class="card-title">Microservice Health Matrix</div>
+        <div class="card-title">
+          <h2>Service Health Matrix</h2>
+          <span class="muted">Threshold &amp; Saturation</span>
         </div>
         <table>
-          <thead>
-            <tr><th>Service</th><th>P95</th><th>Err %</th><th>CPU/MEM</th><th>Status</th></tr>
-          </thead>
+          <thead><tr><th>Service</th><th>P95</th><th>Err%</th><th>CPU / Mem</th><th>Status</th></tr></thead>
           <tbody id="serviceTable"></tbody>
         </table>
       </div>
@@ -186,25 +379,24 @@
 
     <section class="grid-2">
       <div class="card">
-        <div class="card-header">
-          <div class="card-title">Active Incident Triage Queue (Deduplicated)</div>
+        <div class="card-title">
+          <h2>Incident Queue (Deduplicated)</h2>
           <button class="sm" onclick="refreshAll()">Refresh</button>
         </div>
         <div class="incident-list" id="incidentList"></div>
       </div>
 
       <div class="card">
-        <div class="card-header">
-          <div class="card-title">Live Structured Log Tail</div>
+        <div class="card-title">
+          <h2>Structured Log Tail</h2>
           <div style="display:flex; gap:8px;">
             <select id="logLevel" onchange="loadLogs()">
-              <option value="">ALL LEVELS</option>
-              <option value="CRITICAL">CRITICAL</option>
+              <option value="">All Levels</option>
               <option value="ERROR">ERROR</option>
               <option value="WARN">WARN</option>
               <option value="INFO">INFO</option>
             </select>
-            <input id="logSearch" placeholder="Filter message / trace..." oninput="loadLogs()" />
+            <input id="logSearch" placeholder="Filter trace/service..." oninput="loadLogs()" />
           </div>
         </div>
         <div class="log-box" id="logBox"></div>
@@ -220,42 +412,46 @@
       const ctx = canvas.getContext("2d");
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-
       const pts = metricsBuffer.slice(-60);
       if (!pts.length) return;
-      const maxVal = Math.max(200, ...pts.map(p => p.latency_ms)) * 1.15;
 
-      // Grid lines
-      ctx.strokeStyle = "#1e293b";
+      const maxLat = Math.max(300, ...pts.map(p => p.latency_ms)) * 1.1;
+      const pad = 28;
+      const stepX = (w - pad * 2) / Math.max(1, pts.length - 1);
+
+      ctx.strokeStyle = "rgba(96, 132, 214, 0.25)";
       ctx.lineWidth = 1;
-      for (let i = 1; i <= 4; i++) {
-        const y = (h / 5) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      for (let i = 0; i <= 4; i++) {
+        const y = pad + ((h - pad * 2) * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(w - pad, y);
+        ctx.stroke();
       }
 
-      // Latency line
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 2;
       ctx.beginPath();
       pts.forEach((p, idx) => {
-        const x = (idx / Math.max(1, pts.length - 1)) * (w - 30) + 15;
-        const y = h - 20 - (p.latency_ms / maxVal) * (h - 38);
-        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        const x = pad + idx * stepX;
+        const y = h - pad - (p.latency_ms / maxLat) * (h - pad * 2);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      // Anomaly dots
       pts.forEach((p, idx) => {
         if (!p.is_anomaly) return;
-        const x = (idx / Math.max(1, pts.length - 1)) * (w - 30) + 15;
-        const y = h - 20 - (p.latency_ms / maxVal) * (h - 38);
+        const x = pad + idx * stepX;
+        const y = h - pad - (p.latency_ms / maxLat) * (h - pad * 2);
         ctx.fillStyle = "#ef4444";
-        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
       });
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "11px monospace";
-      ctx.fillText(`Peak: ${Math.round(maxVal / 1.15)}ms`, 12, 16);
+      const last = pts[pts.length - 1];
+      document.getElementById("chartMeta").textContent = `Latest: ${last.service} (${last.latency_ms}ms) · Drift Score ${last.anomaly_score}`;
     }
 
     async function loadOverview() {
@@ -263,19 +459,29 @@
       const data = await res.json();
       document.getElementById("kpiServices").textContent = data.active_services;
       document.getElementById("kpiP95").textContent = `${data.global_p95_ms} ms`;
-      document.getElementById("kpiErr").textContent = `${data.error_rate_pct}%`;
-      document.getElementById("kpiSla").textContent = `${data.sla_uptime_pct}%`;
+      document.getElementById("kpiErr").textContent = `${data.error_rate_pct} %`;
+      document.getElementById("kpiSla").textContent = `${data.sla_uptime_pct} %`;
       document.getElementById("kpiIncidents").textContent = data.open_incidents;
-      document.getElementById("kpiMttr").textContent =
-        data.mttr_seconds != null ? `Avg MTTR: ${data.mttr_seconds}s` : "MTTR: No resolved yet";
+      document.getElementById("kpiMttr").textContent = `${data.mttr_seconds} s`;
 
       const faults = data.active_faults || [];
       document.getElementById("activeFaultLabel").textContent = faults.length
-        ? "Active Faults: " + faults.map(f => `${f.service} (${f.fault_type}, ${f.remaining_seconds}s)`).join(" | ")
-        : "Active Faults: None";
+        ? faults.map(f => `${f.service}: ${f.fault_type} (${f.remaining_seconds}s)`).join(" | ")
+        : "All endpoints within threshold";
+    }
 
+    async function loadMetrics() {
+      const res = await fetch("/api/v1/metrics?limit=60");
+      const data = await res.json();
+      metricsBuffer = data.items || [];
+      drawChart();
+    }
+
+    async function loadServices() {
+      const res = await fetch("/api/v1/services");
+      const data = await res.json();
       const tbody = document.getElementById("serviceTable");
-      tbody.innerHTML = data.services.map(s => `
+      tbody.innerHTML = (data.services || []).map(s => `
         <tr>
           <td><strong>${s.service}</strong></td>
           <td>${s.p95_ms} ms</td>
@@ -286,30 +492,38 @@
       `).join("");
     }
 
+    function inspectTrace(service) {
+      const searchEl = document.getElementById("logSearch");
+      searchEl.value = service;
+      loadLogs();
+    }
+
     async function loadIncidents() {
       const res = await fetch("/api/v1/incidents?limit=25");
-      const items = await res.json();
-      const el = document.getElementById("incidentList");
+      const data = await res.json();
+      const container = document.getElementById("incidentList");
+      const items = data.items || [];
       if (!items.length) {
-        el.innerHTML = `<div class="muted">No incidents detected. Use Chaos Controls above to test real-time anomaly detection.</div>`;
+        container.innerHTML = '<div class="muted">All endpoints within threshold.</div>';
         return;
       }
-      el.innerHTML = items.map(inc => `
+      container.innerHTML = items.map(i => `
         <div class="incident-item">
-          <div class="incident-top">
+          <div class="incident-head">
             <div>
-              <span class="badge ${inc.severity}">${inc.severity}</span>
-              <span class="badge ${inc.status}">${inc.status}</span>
-              <strong>#${inc.id} ${inc.service}</strong>
-              <span class="muted">(${inc.occurrence_count}x)</span>
+              <strong>#${i.id} · ${i.service}</strong>
+              <span class="badge ${i.severity}">${i.severity}</span>
+              <span class="badge ${i.status}">${i.status}</span>
             </div>
-            <div style="display:flex; gap:6px;">
-              ${inc.status === "OPEN" ? `<button class="sm" onclick="updateIncident(${inc.id}, 'ACKNOWLEDGED')">Acknowledge</button>` : ""}
-              ${inc.status !== "RESOLVED" ? `<button class="sm primary" onclick="updateIncident(${inc.id}, 'RESOLVED')">Resolve</button>` : ""}
-            </div>
+            <span class="muted">x${i.occurrences}</span>
           </div>
-          <div>${inc.title}</div>
-          <div class="hint"><strong>Probable Root Cause:</strong> ${inc.root_cause_hint}</div>
+          <div style="margin-top:4px; font-size:13px;">${i.title}</div>
+          <div class="muted" style="margin-top:3px;">${i.root_cause_hint}</div>
+          <div class="incident-actions">
+            ${i.status === "open" ? `<button class="sm" onclick="updateIncident(${i.id}, 'acknowledged')">Acknowledge</button>` : ""}
+            ${i.status !== "resolved" ? `<button class="sm primary" onclick="updateIncident(${i.id}, 'resolved')">Resolve</button>` : ""}
+            <button class="sm" onclick="inspectTrace('${i.service}')">Inspect Trace</button>
+          </div>
         </div>
       `).join("");
     }
@@ -320,22 +534,13 @@
       const params = new URLSearchParams({ limit: "40" });
       if (level) params.set("level", level);
       if (search) params.set("search", search);
-      const res = await fetch(`/api/v1/logs?${params}`);
-      const logs = await res.json();
-      document.getElementById("logBox").innerHTML = logs.map(l => `
-        <div class="log-row">
-          <span class="muted">${(l.created_at || "").slice(11, 19)}</span>
-          <span class="badge ${l.level}">${l.level}</span>
-          <span style="color:#7dd3fc;">${l.service}</span>
-          <span>${l.message}</span>
+      const res = await fetch(`/api/v1/logs?${params.toString()}`);
+      const data = await res.json();
+      document.getElementById("logBox").innerHTML = (data.items || []).map(l => `
+        <div class="log-row log-${l.level}">
+          <strong>[${l.level}]</strong> ${l.service} · trace=${l.trace_id} · ${l.message}
         </div>
       `).join("");
-    }
-
-    async function loadMetrics() {
-      const res = await fetch("/api/v1/metrics?limit=60");
-      metricsBuffer = await res.json();
-      drawChart();
     }
 
     async function injectChaos() {
@@ -344,27 +549,22 @@
       await fetch("/api/v1/chaos/inject", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ service, fault_type, duration_seconds: 25 }),
+        body: JSON.stringify({ service, fault_type, duration_seconds: 45 }),
       });
       await refreshAll();
     }
 
     async function clearChaos() {
       await fetch("/api/v1/chaos/clear", { method: "POST" });
-      await loadOverview();
+      await refreshAll();
     }
 
     async function runSynthetic() {
-      const service = document.getElementById("chaosService").value;
-      const res = await fetch("/api/v1/synthetic/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ service, endpoint: "/health", max_latency_ms: 250, expected_status: 200 }),
-      });
+      const res = await fetch("/api/v1/synthetic/run", { method: "POST" });
       const data = await res.json();
-      const tag = data.passed ? "PASS" : "FAIL";
-      document.getElementById("probeResult").innerHTML =
-        `<span class="badge ${tag}">${tag}</span> ${data.detail}`;
+      document.getElementById("probeResult").textContent =
+        `Probed ${data.checked} endpoints · Unhealthy: ${data.unhealthy}`;
+      await refreshAll();
     }
 
     async function updateIncident(id, status) {
@@ -377,7 +577,7 @@
     }
 
     async function refreshAll() {
-      await Promise.all([loadOverview(), loadMetrics(), loadIncidents(), loadLogs()]);
+      await Promise.all([loadOverview(), loadMetrics(), loadServices(), loadIncidents(), loadLogs()]);
     }
 
     function connectSSE() {
@@ -396,9 +596,56 @@
       };
     }
 
+    function init3DTiltAndCursor() {
+      const cards = document.querySelectorAll(".kpi, .card");
+      cards.forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          const rotY = (x * 7).toFixed(2);
+          const rotX = (-y * 7).toFixed(2);
+          card.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) translateZ(8px)`;
+        });
+        card.addEventListener("mouseleave", () => {
+          card.style.transform = "rotateX(0deg) rotateY(0deg) translateZ(0px)";
+        });
+      });
+
+      const dot = document.getElementById("cursorDot");
+      const halo = document.getElementById("cursorHalo");
+      if (!dot || !halo || !window.matchMedia("(pointer: fine)").matches) return;
+
+      let mouseX = -100, mouseY = -100, haloX = -100, haloY = -100;
+      window.addEventListener("mousemove", (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        dot.style.left = `${mouseX}px`;
+        dot.style.top = `${mouseY}px`;
+      });
+
+      const interactiveSelector = "a, button, select, input, .kpi, .card";
+      document.addEventListener("mouseover", (e) => {
+        if (e.target.closest(interactiveSelector)) halo.classList.add("active");
+      });
+      document.addEventListener("mouseout", (e) => {
+        if (e.target.closest(interactiveSelector)) halo.classList.remove("active");
+      });
+
+      function animateHalo() {
+        haloX += (mouseX - haloX) * 0.18;
+        haloY += (mouseY - haloY) * 0.18;
+        halo.style.left = `${haloX}px`;
+        halo.style.top = `${haloY}px`;
+        requestAnimationFrame(animateHalo);
+      }
+      animateHalo();
+    }
+
+    init3DTiltAndCursor();
     refreshAll();
     connectSSE();
-    setInterval(() => { loadOverview(); loadLogs(); }, 2500);
+    setInterval(() => { loadOverview(); loadServices(); loadLogs(); }, 2500);
   </script>
 </body>
 </html>
