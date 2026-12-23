@@ -88,11 +88,16 @@ python -m unittest discover -s tests -v
 | `POST` | `/api/v1/telemetry/ingest` | Ingest a microservice telemetry event and run anomaly detection |
 | `POST` | `/api/v1/logs/ingest` | Ingest a structured log entry with trace ID & metadata |
 | `GET` | `/api/v1/overview` | Rolling P95 latency, error rate %, SLA uptime, MTTR, and service health matrix |
+| `GET` | `/api/v1/services` | Service health matrix (`services` array from rolling overview stats) |
+| `GET` | `/api/v1/metrics` | Recent telemetry time-series samples (optional `service` & `limit` filters) |
+| `GET` | `/api/v1/logs` | Recent structured logs (optional `service`, `level`, `search` & `limit` filters) |
 | `GET` | `/api/v1/incidents` | List deduplicated incidents ordered by priority |
 | `PATCH` | `/api/v1/incidents/{id}` | Acknowledge or resolve an incident with resolution notes |
 | `GET` | `/api/v1/incidents/export.csv` | Download incident history as CSV for post-mortem review |
 | `POST` | `/api/v1/chaos/inject` | Inject a live fault (`latency_spike`, `error_cascade`, `db_pool_exhaustion`, `memory_pressure`) |
+| `POST` | `/api/v1/chaos/clear` | Clear all active injected chaos faults |
 | `POST` | `/api/v1/synthetic/run` | Execute an automated QA/SLA synthetic health probe |
+| `GET` | `/api/v1/synthetic` | List recent synthetic QA probe results |
 | `GET` | `/api/v1/stream` | Server-Sent Events (SSE) live stream for metrics, logs, and incidents |
 
 ---

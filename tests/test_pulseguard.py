@@ -68,8 +68,11 @@ class TestPulseGuardAPI(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.client.close()
-        if os.path.exists(self._tmp.name):
-            os.remove(self._tmp.name)
+        self.app.state.engine.db.close()
+        for suffix in ("", "-wal", "-shm"):
+            path = f"{self._tmp.name}{suffix}"
+            if os.path.exists(path):
+                os.remove(path)
 
     def test_health_and_dashboard(self) -> None:
         r = self.client.get("/health")
@@ -156,6 +159,11 @@ class TestPulseGuardAPI(unittest.TestCase):
 
         overview = self.client.get("/api/v1/overview").json()
         self.assertGreaterEqual(overview["open_incidents"], 1)
+
+        services = self.client.get("/api/v1/services")
+        self.assertEqual(services.status_code, 200)
+        self.assertIn("services", services.json())
+        self.assertGreaterEqual(len(services.json()["services"]), 1)
 
         probe = self.client.post(
             "/api/v1/synthetic/run",

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseGuard – SRE Telemetry &amp; Incident Triage</title>
+  <title>PulseGuard — Real-Time Observability &amp; Incident Triage</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='10' fill='%23070b18'/%3E%3Ccircle cx='22' cy='22' r='17' fill='none' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Cpolyline fill='none' stroke='%2322c55e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' points='7,23 14,23 18,12 22,32 27,16 30,23 37,23'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #070b18;
@@ -151,8 +152,17 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 8px rgba(142, 160, 194, 0.5);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .brand-dot.live {
       background: var(--green);
       box-shadow: 0 0 10px var(--green);
+    }
+    .brand-dot.error {
+      background: var(--red);
+      box-shadow: 0 0 10px var(--red);
     }
     .brand h1 { font-size: 18px; margin: 0; letter-spacing: 0.2px; }
     .brand span { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
@@ -238,6 +248,7 @@
 
     .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
     .healthy, .resolved { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .low { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
     .degraded, .medium, .acknowledged { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
     .critical, .high, .open { background: rgba(239, 68, 68, 0.15); color: var(--red); }
 
@@ -268,6 +279,7 @@
       background: rgba(9, 14, 30, 0.78);
       border-left: 3px solid var(--border);
     }
+    .log-CRITICAL { border-left-color: var(--purple); background: rgba(167, 139, 250, 0.08); }
     .log-ERROR { border-left-color: var(--red); }
     .log-WARN { border-left-color: var(--amber); }
     .log-INFO { border-left-color: var(--accent); }
@@ -311,7 +323,7 @@
       </div>
       <div>
         <h1>PulseGuard</h1>
-        <span>Statistical Drift Detection, SLO Telemetry &amp; Incident Triage</span>
+        <span>Statistical Anomaly Detection, SLA Telemetry &amp; Incident Triage</span>
       </div>
     </div>
     <div class="header-actions">
@@ -324,9 +336,9 @@
   <main>
     <section class="kpi-grid">
       <div class="kpi"><div class="label">Active Services</div><div class="value" id="kpiServices">--</div></div>
-      <div class="kpi"><div class="label">SLO Burn Rate / P99 Latency</div><div class="value" id="kpiP95">-- ms</div></div>
+      <div class="kpi"><div class="label">Global P95 Latency</div><div class="value" id="kpiP95">-- ms</div></div>
       <div class="kpi"><div class="label">Error Rate</div><div class="value" id="kpiErr">-- %</div></div>
-      <div class="kpi"><div class="label">SLO Availability</div><div class="value" id="kpiSla">-- %</div></div>
+      <div class="kpi"><div class="label">SLA Uptime</div><div class="value" id="kpiSla">-- %</div></div>
       <div class="kpi"><div class="label">Open Incidents</div><div class="value" id="kpiIncidents">--</div></div>
       <div class="kpi"><div class="label">MTTR</div><div class="value" id="kpiMttr">-- s</div></div>
     </section>
@@ -360,7 +372,7 @@
     <section class="grid-2">
       <div class="card">
         <div class="card-title">
-          <h2>Live Request Telemetry (ms) &middot; Red Markers = Statistical Drift</h2>
+          <h2>Live Request Telemetry (ms) &middot; Red Markers = Detected Anomalies</h2>
           <span class="muted" id="chartMeta">Last 60 samples</span>
         </div>
         <canvas id="latencyChart" width="840" height="220"></canvas>
@@ -371,7 +383,7 @@
           <span class="muted">Threshold &amp; Saturation</span>
         </div>
         <table>
-          <thead><tr><th>Service</th><th>P95</th><th>Err%</th><th>CPU / Mem</th><th>Status</th></tr></thead>
+          <thead><tr><th>Service</th><th>P95</th><th>Err%</th><th>CPU / Mem</th><th>Health</th></tr></thead>
           <tbody id="serviceTable"></tbody>
         </table>
       </div>
@@ -392,6 +404,7 @@
           <div style="display:flex; gap:8px;">
             <select id="logLevel" onchange="loadLogs()">
               <option value="">All Levels</option>
+              <option value="CRITICAL">CRITICAL</option>
               <option value="ERROR">ERROR</option>
               <option value="WARN">WARN</option>
               <option value="INFO">INFO</option>
@@ -451,7 +464,8 @@
       });
 
       const last = pts[pts.length - 1];
-      document.getElementById("chartMeta").textContent = `Latest: ${last.service} (${last.latency_ms}ms) · Drift Score ${last.anomaly_score}`;
+      const zScore = typeof last.z_score === "number" ? last.z_score.toFixed(2) : (last.z_score ?? "—");
+      document.getElementById("chartMeta").textContent = `Latest: ${last.service} (${last.latency_ms}ms) · Z-Score ${zScore}`;
     }
 
     async function loadOverview() {
@@ -462,7 +476,7 @@
       document.getElementById("kpiErr").textContent = `${data.error_rate_pct} %`;
       document.getElementById("kpiSla").textContent = `${data.sla_uptime_pct} %`;
       document.getElementById("kpiIncidents").textContent = data.open_incidents;
-      document.getElementById("kpiMttr").textContent = `${data.mttr_seconds} s`;
+      document.getElementById("kpiMttr").textContent = data.mttr_seconds != null ? `${data.mttr_seconds} s` : "—";
 
       const faults = data.active_faults || [];
       document.getElementById("activeFaultLabel").textContent = faults.length
@@ -473,7 +487,8 @@
     async function loadMetrics() {
       const res = await fetch("/api/v1/metrics?limit=60");
       const data = await res.json();
-      metricsBuffer = data.items || [];
+      const items = Array.isArray(data) ? data : (data.items || []);
+      metricsBuffer = items;
       drawChart();
     }
 
@@ -487,7 +502,7 @@
           <td>${s.p95_ms} ms</td>
           <td>${s.error_rate_pct}%</td>
           <td>${s.cpu_pct}% / ${s.memory_pct}%</td>
-          <td><span class="badge ${s.health}">${s.health}</span></td>
+          <td><span class="badge ${(s.health || "").toLowerCase()}">${s.health}</span></td>
         </tr>
       `).join("");
     }
@@ -502,9 +517,9 @@
       const res = await fetch("/api/v1/incidents?limit=25");
       const data = await res.json();
       const container = document.getElementById("incidentList");
-      const items = data.items || [];
+      const items = Array.isArray(data) ? data : (data.items || []);
       if (!items.length) {
-        container.innerHTML = '<div class="muted">All endpoints within threshold.</div>';
+        container.innerHTML = '<div class="muted">No incidents recorded.</div>';
         return;
       }
       container.innerHTML = items.map(i => `
@@ -512,17 +527,17 @@
           <div class="incident-head">
             <div>
               <strong>#${i.id} · ${i.service}</strong>
-              <span class="badge ${i.severity}">${i.severity}</span>
-              <span class="badge ${i.status}">${i.status}</span>
+              <span class="badge ${(i.severity || "").toLowerCase()}">${i.severity}</span>
+              <span class="badge ${(i.status || "").toLowerCase()}">${i.status}</span>
             </div>
-            <span class="muted">x${i.occurrences}</span>
+            <span class="muted">x${i.occurrence_count ?? i.occurrences ?? 1}</span>
           </div>
           <div style="margin-top:4px; font-size:13px;">${i.title}</div>
           <div class="muted" style="margin-top:3px;">${i.root_cause_hint}</div>
           <div class="incident-actions">
-            ${i.status === "open" ? `<button class="sm" onclick="updateIncident(${i.id}, 'acknowledged')">Acknowledge</button>` : ""}
-            ${i.status !== "resolved" ? `<button class="sm primary" onclick="updateIncident(${i.id}, 'resolved')">Resolve</button>` : ""}
-            <button class="sm" onclick="inspectTrace('${i.service}')">Inspect Trace</button>
+            ${i.status === "OPEN" ? `<button class="sm" onclick="updateIncident(${i.id}, 'ACKNOWLEDGED')">Acknowledge</button>` : ""}
+            ${i.status !== "RESOLVED" ? `<button class="sm primary" onclick="updateIncident(${i.id}, 'RESOLVED')">Resolve</button>` : ""}
+            <button class="sm" onclick="inspectTrace('${i.service}')">View Logs</button>
           </div>
         </div>
       `).join("");
@@ -536,12 +551,21 @@
       if (search) params.set("search", search);
       const res = await fetch(`/api/v1/logs?${params.toString()}`);
       const data = await res.json();
-      document.getElementById("logBox").innerHTML = (data.items || []).map(l => `
+      const items = Array.isArray(data) ? data : (data.items || []);
+      document.getElementById("logBox").innerHTML = items.map(l => `
         <div class="log-row log-${l.level}">
           <strong>[${l.level}]</strong> ${l.service} · trace=${l.trace_id} · ${l.message}
         </div>
       `).join("");
     }
+
+    const SYNTHETIC_ENDPOINTS = {
+      "auth-service": "/api/v1/login",
+      "payment-gateway": "/api/v1/charge",
+      "order-api": "/api/v1/orders",
+      "inventory-sync": "/api/v1/stock/reserve",
+      "notification-worker": "/api/v1/notify/email",
+    };
 
     async function injectChaos() {
       const service = document.getElementById("chaosService").value;
@@ -560,10 +584,25 @@
     }
 
     async function runSynthetic() {
-      const res = await fetch("/api/v1/synthetic/run", { method: "POST" });
+      const service = document.getElementById("chaosService").value;
+      const endpoint = SYNTHETIC_ENDPOINTS[service] || "/health";
+      const res = await fetch("/api/v1/synthetic/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service,
+          endpoint,
+          max_latency_ms: 250.0,
+          expected_status: 200,
+        }),
+      });
       const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("probeResult").textContent = `Probe error: HTTP ${res.status}`;
+        return;
+      }
       document.getElementById("probeResult").textContent =
-        `Probed ${data.checked} endpoints · Unhealthy: ${data.unhealthy}`;
+        data.detail || `${data.passed ? "PASS" : "FAIL"}: ${data.service}${data.endpoint} HTTP ${data.observed_status} in ${data.observed_latency_ms}ms`;
       await refreshAll();
     }
 
@@ -581,9 +620,11 @@
     }
 
     function connectSSE() {
+      const dot = document.getElementById("liveDot");
       const evt = new EventSource("/api/v1/stream");
       evt.addEventListener("connected", () => {
         document.getElementById("streamStatus").textContent = "SSE: Live";
+        if (dot) { dot.classList.remove("error"); dot.classList.add("live"); }
       });
       evt.addEventListener("metric", (e) => {
         metricsBuffer.push(JSON.parse(e.data));
@@ -593,6 +634,7 @@
       evt.addEventListener("incident", () => { loadIncidents(); loadOverview(); });
       evt.onerror = () => {
         document.getElementById("streamStatus").textContent = "SSE: Reconnecting...";
+        if (dot) { dot.classList.remove("live"); dot.classList.add("error"); }
       };
     }
 

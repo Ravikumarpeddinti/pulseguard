@@ -22,6 +22,7 @@ from app.models import (
     IncidentUpdateIn,
     LogEntryIn,
     LogLevel,
+    OverviewStats,
     SyntheticProbeIn,
     TelemetryIn,
 )
@@ -201,11 +202,16 @@ def create_app(
     async def ingest_log(payload: LogEntryIn) -> Dict[str, Any]:
         return engine.ingest_log(payload)
 
-    @app.get("/api/v1/overview")
+    @app.get("/api/v1/overview", response_model=OverviewStats)
     async def overview(window: int = Query(default=200, ge=10, le=2000)) -> Dict[str, Any]:
         stats = engine.db.get_overview_stats(window=window)
         stats["active_faults"] = engine.simulator.active_faults()
         return stats
+
+    @app.get("/api/v1/services")
+    async def list_services(window: int = Query(default=200, ge=10, le=2000)) -> Dict[str, Any]:
+        stats = engine.db.get_overview_stats(window=window)
+        return {"services": stats["services"]}
 
     @app.get("/api/v1/metrics")
     async def list_metrics(

@@ -96,3 +96,4 @@ class OverviewStats(BaseModel):
     sla_uptime_pct: float
     mttr_seconds: Optional[float] = None
     services: List[Dict[str, Any]]
+    active_faults: List[Dict[str, Any]] = Field(default_factory=list)
