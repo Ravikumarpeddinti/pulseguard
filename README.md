@@ -83,7 +83,7 @@ python -m unittest discover -s tests -v
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/` | Live Operations Dashboard UI |
+| `GET` | `/` | Unified 3D green/black hacker-mode Command Center (SRE Telemetry + Medicare AI Chat Agent) |
 | `GET` | `/health` | Service liveness health check |
 | `POST` | `/api/v1/telemetry/ingest` | Ingest a microservice telemetry event and run anomaly detection |
 | `POST` | `/api/v1/logs/ingest` | Ingest a structured log entry with trace ID & metadata |
@@ -99,7 +99,7 @@ python -m unittest discover -s tests -v
 | `POST` | `/api/v1/synthetic/run` | Execute an automated QA/SLA synthetic health probe |
 | `GET` | `/api/v1/synthetic` | List recent synthetic QA probe results |
 | `GET` | `/api/v1/stream` | Server-Sent Events (SSE) live stream for metrics, logs, and incidents |
-| `GET` | `/medicare` | Open Medicare & Health Guidance landing page (3D green/black hacker theme) with chatbot UI |
+| `GET` | `/medicare` | Same unified console auto-focused on the **Medicare & Health AI** view |
 | `GET` | `/api/v1/medicare/status` | Active assistant engine (`local-kb`, `gemini`, or `openai`), privacy status & quick topics |
 | `POST` | `/api/v1/medicare/chat` | Stateless educational Medicare & symptom triage chat with red-flag safety checks |
 

@@ -191,7 +191,7 @@ def create_app(
 
     @app.get("/medicare", response_class=HTMLResponse, include_in_schema=False)
     async def medicare_page() -> FileResponse:
-        return FileResponse(STATIC_DIR / "medicare.html")
+        return FileResponse(STATIC_DIR / "index.html")
 
     @app.get("/api/v1/medicare/status")
     async def medicare_status() -> Dict[str, Any]:
