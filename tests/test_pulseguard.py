@@ -130,6 +130,20 @@ class TestPulseGuardAPI(unittest.TestCase):
         ui = self.client.get("/")
         self.assertEqual(ui.status_code, 200)
         self.assertIn("PulseGuard", ui.text)
+        self.assertIn("/manifest.json", ui.text)
+
+        manifest = self.client.get("/manifest.json")
+        self.assertEqual(manifest.status_code, 200)
+        self.assertEqual(manifest.json()["display"], "standalone")
+
+        sw = self.client.get("/sw.js")
+        self.assertEqual(sw.status_code, 200)
+        self.assertIn("pulseguard-shell", sw.text)
+
+        for icon_path in ("/icon.svg", "/icon-192.png", "/icon-512.png"):
+            icon = self.client.get(icon_path)
+            self.assertEqual(icon.status_code, 200)
+            self.assertGreater(len(icon.content), 100)
 
     def test_telemetry_incident_deduplication_and_lifecycle(self) -> None:
         # Warm baseline

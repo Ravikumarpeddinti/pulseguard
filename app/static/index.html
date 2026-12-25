@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PulseGuard // SRE_TELEMETRY + MEDICARE_AI Console</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='8' fill='%23020704' stroke='%2300ff66' stroke-width='2'/%3E%3Cpolyline fill='none' stroke='%2300ff66' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' points='7,23 14,23 18,12 22,32 27,16 30,23 37,23'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#020604" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PulseGuard" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <style>
     :root {
       --bg: #020604;
@@ -636,14 +643,213 @@
     .footer-note { text-align: center; color: var(--muted-2); font-size: 11.2px; padding-top: 6px; }
     .footer-note code { color: var(--green); background: rgba(0, 255, 102, 0.08); padding: 1px 5px; border-radius: 4px; }
 
+    /* User-friendly App Enhancements */
+    body.font-clean { font-family: var(--sans); }
+    body.font-clean .brand h1,
+    body.font-clean .card-header h2,
+    body.font-clean .card-header h3,
+    body.font-clean .section-divider,
+    body.font-clean .status-strip,
+    body.font-clean .prompt-prefix { font-family: var(--mono); }
+    body.fx-off #matrixBg,
+    body.fx-off .cyber-stage,
+    body.fx-off .scanlines { display: none; }
+    body.fx-off .pg-logo { animation: none; }
+
+    .tool-btn {
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(2, 16, 9, 0.85);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      color: var(--green-soft);
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    }
+    .tool-btn:hover { border-color: var(--green); color: var(--green); box-shadow: 0 0 12px rgba(0, 255, 102, 0.35); transform: translateY(-1px); }
+    .tool-btn.install {
+      background: linear-gradient(135deg, rgba(0, 200, 83, 0.28), rgba(0, 255, 102, 0.16));
+      border-color: var(--green);
+      color: #ecfff3;
+    }
+
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 22px;
+      z-index: 60;
+      display: grid;
+      gap: 8px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: rgba(2, 18, 10, 0.96);
+      color: var(--text);
+      font-size: 12px;
+      font-family: var(--sans);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), 0 0 16px rgba(0, 255, 102, 0.24);
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.75); color: #fde68a; }
+    .toast.error { border-color: rgba(255, 59, 92, 0.8); color: #fecdd3; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #031109;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 32px rgba(0, 255, 102, 0.2);
+    }
+    .modal-body { padding: 16px 18px; font-family: var(--sans); font-size: 13px; color: var(--text); display: grid; gap: 12px; }
+    .guide-step {
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 22, 11, 0.55);
+    }
+    .guide-step strong { display: block; color: var(--green); font-family: var(--mono); font-size: 12px; margin-bottom: 4px; }
+
+    /* Trending Health Toolkit */
+    .toolkit-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .tk-tab {
+      cursor: pointer;
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(0, 14, 7, 0.85);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tk-tab:hover { border-color: var(--green); color: var(--green); }
+    .tk-tab.active {
+      background: rgba(0, 255, 102, 0.16);
+      border-color: var(--green);
+      color: #ecfff3;
+    }
+    .tk-pane { display: none; }
+    .tk-pane.active { display: block; }
+    .tk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+    .tk-result {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 10, 5, 0.78);
+      font-family: var(--sans);
+      font-size: 12.8px;
+    }
+    .tk-list { margin-top: 10px; display: grid; gap: 7px; max-height: 220px; overflow-y: auto; }
+    .tk-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(0, 255, 102, 0.2);
+      background: rgba(0, 14, 7, 0.72);
+      font-size: 12px;
+    }
+    .tk-item.done { opacity: 0.65; text-decoration: line-through; }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(0, 255, 102, 0.1);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00c853, #00ff66);
+      box-shadow: 0 0 12px rgba(0, 255, 102, 0.5);
+      transition: width 0.25s ease;
+    }
+    .aid-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .aid-card {
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 12, 6, 0.8);
+      font-family: var(--sans);
+      font-size: 12px;
+    }
+    .aid-card.emerg { border-color: rgba(255, 59, 92, 0.6); background: rgba(65, 9, 20, 0.28); }
+    .aid-card strong { display: block; color: var(--green); font-family: var(--mono); font-size: 11.5px; margin-bottom: 4px; }
+    .aid-card.emerg strong { color: #fda4af; }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(1, 10, 5, 0.96);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .bnav-btn {
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted-2);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .bnav-btn.active { color: var(--green); border-color: var(--border); background: rgba(0, 255, 102, 0.1); }
+
     @media (max-width: 1020px) {
       .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .grid-2, .med-hero, .med-workspace { grid-template-columns: 1fr; }
     }
+    @media (max-width: 768px) {
+      .bottom-nav { display: grid; }
+      main { padding-bottom: 84px; }
+      .toast-stack { bottom: 72px; right: 12px; left: 12px; max-width: none; }
+    }
     @media (max-width: 600px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       header { padding: 12px 14px; }
-      main { padding: 12px 12px 44px; }
+      main { padding: 12px 12px 86px; }
     }
   </style>
 </head>
@@ -674,8 +880,12 @@
     <div class="header-actions">
       <span class="pill accent" id="streamStatus">[SSE: CONNECTING...]</span>
       <span class="pill" id="providerBadge">[AI: BOOTING...]</span>
-      <a class="pill" href="/docs" target="_blank">./openapi-docs</a>
-      <a class="pill" href="/api/v1/incidents/export.csv">./export-incidents.csv</a>
+      <button class="tool-btn install" id="installBtn" onclick="triggerInstall()">[+ INSTALL_APP]</button>
+      <button class="tool-btn" id="fontBtn" onclick="toggleFont()" title="Switch between hacker monospace and clean reading font">[FONT: MONO]</button>
+      <button class="tool-btn" id="fxBtn" onclick="toggleFX()" title="Toggle Matrix rain and 3D tilt effects">[FX: ON]</button>
+      <button class="tool-btn" onclick="openGuide()">[? GUIDE]</button>
+      <a class="pill" href="/docs" target="_blank">./docs</a>
+      <a class="pill" href="/api/v1/incidents/export.csv">./csv</a>
     </div>
   </header>
 
@@ -900,12 +1110,175 @@
           </div>
         </section>
       </div>
+
+      <!-- Trending Medical App Toolkit (100% private localStorage) -->
+      <div class="card tilt-3d" data-tilt="1">
+        <div class="card-header">
+          <h3>// Everyday Health Toolkit (Local &amp; Private)</h3>
+          <span class="muted">Saved only on your device</span>
+        </div>
+        <div class="card-body">
+          <div class="toolkit-tabs" role="tablist">
+            <button class="tk-tab active" data-tk="bmi" onclick="setToolkitTab('bmi')">[01] BMI_CALC</button>
+            <button class="tk-tab" data-tk="meds" onclick="setToolkitTab('meds')">[02] MED_&_WATER</button>
+            <button class="tk-tab" data-tk="vitals" onclick="setToolkitTab('vitals')">[03] VITALS_LOG</button>
+            <button class="tk-tab" data-tk="firstaid" onclick="setToolkitTab('firstaid')">[04] FIRST_AID_&_SOS</button>
+          </div>
+
+          <!-- 1. BMI Calculator -->
+          <div class="tk-pane active" id="tk-bmi">
+            <div class="tk-grid">
+              <div class="field" style="margin:0;">
+                <label for="bmiHeight">Height (cm)</label>
+                <input id="bmiHeight" type="number" min="50" max="260" step="0.5" placeholder="e.g. 170" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="bmiWeight">Weight (kg)</label>
+                <input id="bmiWeight" type="number" min="10" max="350" step="0.1" placeholder="e.g. 68" />
+              </div>
+              <button class="btn primary" onclick="calcBMI()">&gt; CALCULATE_BMI</button>
+            </div>
+            <div class="tk-result" id="bmiResult">Enter height (cm) and weight (kg) to calculate BMI and healthy adult weight range. *(Note: BMI is a general screening tool, not a diagnosis.)*</div>
+          </div>
+
+          <!-- 2. Medication & Water Tracker -->
+          <div class="tk-pane" id="tk-meds">
+            <div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <strong style="font-size:12px;color:var(--green);">DAILY WATER GOAL: <span id="waterCount">0</span> / 8 glasses</strong>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn sm primary" onclick="addWater(1)">+ 1 Glass</button>
+                  <button class="btn sm" onclick="addWater(-1)">- 1</button>
+                  <button class="btn sm" onclick="resetWater()">Reset</button>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-fill" id="waterBar"></div></div>
+            </div>
+            <div class="tk-grid">
+              <div class="field" style="margin:0;">
+                <label for="medName">Medicine / Supplement</label>
+                <input id="medName" type="text" maxlength="60" placeholder="e.g. Vitamin D3" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="medTime">Time</label>
+                <input id="medTime" type="time" value="08:00" />
+              </div>
+              <button class="btn primary" onclick="addMed()">+ ADD_REMINDER</button>
+            </div>
+            <div class="tk-list" id="medList"></div>
+          </div>
+
+          <!-- 3. Vitals Logger -->
+          <div class="tk-pane" id="tk-vitals">
+            <div class="tk-grid">
+              <div class="field" style="margin:0;">
+                <label for="vSys">BP Systolic (mmHg)</label>
+                <input id="vSys" type="number" min="40" max="300" placeholder="120" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="vDia">BP Diastolic (mmHg)</label>
+                <input id="vDia" type="number" min="20" max="200" placeholder="80" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="vHr">Heart Rate (bpm)</label>
+                <input id="vHr" type="number" min="25" max="250" placeholder="72" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="vSugar">Blood Sugar (mg/dL)</label>
+                <input id="vSugar" type="number" min="20" max="800" placeholder="95" />
+              </div>
+              <button class="btn primary" onclick="logVital()">+ LOG_VITAL</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;">
+              <span class="muted">Recent readings stored locally in your browser.</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn sm" onclick="exportVitalsCSV()">EXPORT_VITALS.CSV</button>
+                <button class="btn sm danger" onclick="clearVitals()">CLEAR_ALL</button>
+              </div>
+            </div>
+            <div class="tk-list" id="vitalsList"></div>
+          </div>
+
+          <!-- 4. First Aid & Emergency Numbers -->
+          <div class="tk-pane" id="tk-firstaid">
+            <div class="aid-grid">
+              <div class="aid-card emerg">
+                <strong>EMERGENCY NUMBERS (SOS)</strong>
+                US / Canada: <b>911</b> · Crisis Lifeline: <b>988</b><br />
+                India: <b>112</b> / Ambulance <b>108</b> · Kiran: <b>1800-599-0019</b><br />
+                UK: <b>999</b> / NHS <b>111</b> · EU: <b>112</b>
+              </div>
+              <div class="aid-card">
+                <strong>STROKE CHECK (F.A.S.T.)</strong>
+                <b>F</b>ace drooping · <b>A</b>rm weakness · <b>S</b>peech slurred · <b>T</b>ime to call emergency services immediately.
+              </div>
+              <div class="aid-card">
+                <strong>MINOR BURNS</strong>
+                Cool under lukewarm-cool running water for 20 min. Do <b>not</b> apply ice, butter, or toothpaste. Cover loosely with clean non-stick dressing.
+              </div>
+              <div class="aid-card">
+                <strong>SEVERE BLEEDING</strong>
+                Apply firm, steady direct pressure with a clean cloth. Call emergency services immediately if bleeding doesn't stop or is spurting.
+              </div>
+              <div class="aid-card">
+                <strong>ADULT HANDS-ONLY CPR</strong>
+                Call emergency first. Push hard and fast in the center of the chest (<b>100–120/min</b>, ~5 cm deep) until help arrives.
+              </div>
+              <div class="aid-card">
+                <strong>CHOKING (ADULT)</strong>
+                If unable to cough/speak/breathe: call emergency, alternate 5 back blows &amp; 5 abdominal thrusts (Heimlich) until airway clears.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="footer-note">
       PULSEGUARD // UNIFIED_CONSOLE &middot; Optional LLM hook: set <code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code> (red-flag emergency guard stays active offline).
     </div>
   </main>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="guideModal" onclick="if (event.target === this) closeGuide()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="card-header">
+        <h3 id="guideTitle">// QUICK_START_GUIDE</h3>
+        <button class="btn sm" onclick="closeGuide()">CLOSE [ESC]</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-step">
+          <strong>01 // Choose Your View</strong>
+          Use <b>ALL_SYSTEMS</b> to see everything, <b>SRE_TELEMETRY</b> for live API monitoring and fault injection, or <b>MEDICARE_AI</b> for health &amp; Medicare guidance. On phones, use the bottom bar.
+        </div>
+        <div class="guide-step">
+          <strong>02 // Test Live Monitoring (SRE)</strong>
+          Pick a microservice and click <b>INJECT_FAULT</b> to watch the glowing latency graph spike, trigger red anomaly dots, and auto-create a deduplicated incident. Click <b>RUN_SYNTHETIC_PROBE</b> to verify SLA checks.
+        </div>
+        <div class="guide-step">
+          <strong>03 // Ask the Medicare &amp; Health AI Agent</strong>
+          Ask about Medicare Parts A–D, enrollment windows, common symptoms, or OTC medication safety. Optional <b>Patient Context</b> stays strictly in-memory (never saved to the database). Click <b>EXPORT_SUMMARY.TXT</b> to save questions for your doctor.
+        </div>
+        <div class="guide-step">
+          <strong>04 // Install as an App &amp; Comfort Controls</strong>
+          Click <b>+ INSTALL_APP</b> (or use Chrome/Edge's address-bar install icon) to run PulseGuard in its own app window. On Windows, double-click <b>Start-PulseGuard.bat</b> anytime. Toggle <b>FONT: CLEAN</b> for easier long-form reading or <b>FX: OFF</b> to pause Matrix animations.
+        </div>
+        <div class="guide-step" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.08);">
+          <strong style="color:#fcd34d;">05 // Emergency Reminder</strong>
+          This assistant gives educational guidance only—never diagnoses or prescribes. For chest pain, trouble breathing, stroke signs, or severe bleeding, call your local emergency number (911 / 112) immediately.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Mobile quick navigation">
+    <button class="bnav-btn active" data-view="all" onclick="setView('all')">ALL</button>
+    <button class="bnav-btn" data-view="sre" onclick="setView('sre')">SRE</button>
+    <button class="bnav-btn" data-view="medicare" onclick="setView('medicare')">MED</button>
+    <button class="bnav-btn" onclick="openGuide()">GUIDE</button>
+    <button class="bnav-btn" onclick="triggerInstall()">INSTALL</button>
+  </nav>
 
   <script>
     let metricsBuffer = [];
@@ -930,16 +1303,80 @@
         .replace(/\n/g, "<br>");
     }
 
+    function showToast(message, kind) {
+      const stack = document.getElementById("toastStack");
+      if (!stack) return;
+      const el = document.createElement("div");
+      el.className = `toast ${kind || ""}`;
+      el.textContent = message;
+      stack.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    function openGuide() { document.getElementById("guideModal").classList.add("open"); }
+    function closeGuide() { document.getElementById("guideModal").classList.remove("open"); }
+
+    function applyFontPref(mode) {
+      const clean = mode === "clean";
+      document.body.classList.toggle("font-clean", clean);
+      const btn = document.getElementById("fontBtn");
+      if (btn) btn.textContent = clean ? "[FONT: CLEAN]" : "[FONT: MONO]";
+    }
+    function toggleFont() {
+      const next = document.body.classList.contains("font-clean") ? "mono" : "clean";
+      localStorage.setItem("pg_font", next);
+      applyFontPref(next);
+      showToast(next === "clean" ? "Switched to Clean Reading font." : "Switched to Hacker Mono font.");
+    }
+
+    function applyFXPref(mode) {
+      const off = mode === "off";
+      document.body.classList.toggle("fx-off", off);
+      const btn = document.getElementById("fxBtn");
+      if (btn) btn.textContent = off ? "[FX: OFF]" : "[FX: ON]";
+    }
+    function toggleFX() {
+      const next = document.body.classList.contains("fx-off") ? "on" : "off";
+      localStorage.setItem("pg_fx", next);
+      applyFXPref(next);
+      showToast(next === "off" ? "Animations paused for calm reading." : "3D hacker animations enabled.");
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("installBtn");
+      if (btn) btn.textContent = "[INSTALLED]";
+      showToast("PulseGuard app installed!");
+    });
+    async function triggerInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === "accepted") showToast("Installing PulseGuard app...");
+        deferredInstallPrompt = null;
+        return;
+      }
+      openGuide();
+      showToast("Use your browser menu → 'Install app' / 'Add to Home Screen'.", "warn");
+    }
+
     /* Mode View Switcher */
     function setView(view) {
       const sre = document.getElementById("sreSection");
       const med = document.getElementById("medicareSection");
-      document.querySelectorAll(".mode-tab").forEach((btn) => {
+      document.querySelectorAll(".mode-tab, .bnav-btn[data-view]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.view === view);
       });
       sre.classList.toggle("hidden-view", view === "medicare");
       med.classList.toggle("hidden-view", view === "sre");
       if (view !== "medicare") setTimeout(drawChart, 40);
+      localStorage.setItem("pg_view", view);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     /* === PULSEGUARD SRE TELEMETRY === */
@@ -1114,11 +1551,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ service, fault_type, duration_seconds: 45 }),
       });
+      showToast(`Injected ${fault_type} on ${service} (45s).`, "warn");
       await refreshAll();
     }
 
     async function clearChaos() {
       await fetch("/api/v1/chaos/clear", { method: "POST" });
+      showToast("All active chaos faults cleared.");
       await refreshAll();
     }
 
@@ -1133,10 +1572,12 @@
       const data = await res.json();
       if (!res.ok) {
         document.getElementById("probeResult").textContent = `Probe error: HTTP ${res.status}`;
+        showToast(`Synthetic probe failed (HTTP ${res.status}).`, "error");
         return;
       }
       document.getElementById("probeResult").textContent =
         data.detail || `${data.passed ? "PASS" : "FAIL"}: ${data.service}${data.endpoint}`;
+      showToast(data.passed ? `Probe PASS: ${service}` : `Probe FAIL: ${service}`, data.passed ? "" : "error");
       await refreshAll();
     }
 
@@ -1146,6 +1587,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, resolution_note: `Updated via dashboard to ${status}` }),
       });
+      showToast(`Incident #${id} marked ${status}.`);
       await Promise.all([loadIncidents(), loadOverview()]);
     }
 
@@ -1188,6 +1630,7 @@
       ["ctxAge", "ctxDuration", "ctxConditions", "ctxAllergies", "ctxMeds"].forEach((id) => {
         document.getElementById(id).value = "";
       });
+      showToast("Patient context cleared.");
     }
 
     function focusChat() {
@@ -1220,6 +1663,7 @@
       chatHistory.length = 0;
       summaryLog.length = 0;
       renderWelcome();
+      showToast("Chat buffer cleared.");
     }
 
     function appendUserBubble(text) {
@@ -1359,6 +1803,7 @@
       a.download = "medicare-visit-summary.txt";
       a.click();
       URL.revokeObjectURL(url);
+      showToast("Downloaded medicare-visit-summary.txt");
     }
 
     async function loadMedicareStatus() {
@@ -1404,6 +1849,7 @@
       window.addEventListener("resize", resize);
 
       setInterval(() => {
+        if (document.body.classList.contains("fx-off")) return;
         ctx.fillStyle = "rgba(2, 6, 4, 0.08)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "#00ff66";
@@ -1421,6 +1867,7 @@
       document.querySelectorAll(".tilt-3d").forEach((el) => {
         const strength = parseFloat(el.dataset.tilt || "3");
         el.addEventListener("mousemove", (e) => {
+          if (document.body.classList.contains("fx-off")) return;
           const rect = el.getBoundingClientRect();
           const x = (e.clientX - rect.left) / rect.width - 0.5;
           const y = (e.clientY - rect.top) / rect.height - 0.5;
@@ -1443,6 +1890,189 @@
       }
     });
 
+    /* === TRENDING HEALTH TOOLKIT (localStorage only — private) === */
+    function setToolkitTab(tab) {
+      document.querySelectorAll(".tk-tab").forEach((b) => b.classList.toggle("active", b.dataset.tk === tab));
+      document.querySelectorAll(".tk-pane").forEach((p) => p.classList.toggle("active", p.id === `tk-${tab}`));
+    }
+
+    function calcBMI() {
+      const hCm = parseFloat(document.getElementById("bmiHeight").value);
+      const wKg = parseFloat(document.getElementById("bmiWeight").value);
+      const out = document.getElementById("bmiResult");
+      if (!hCm || !wKg || hCm < 50 || wKg < 10) {
+        out.textContent = "Please enter valid height (50–260 cm) and weight (10–350 kg).";
+        return;
+      }
+      const hM = hCm / 100;
+      const bmi = wKg / (hM * hM);
+      const minW = (18.5 * hM * hM).toFixed(1);
+      const maxW = (24.9 * hM * hM).toFixed(1);
+      let cat = "Normal weight";
+      let badgeCls = "healthy";
+      if (bmi < 18.5) { cat = "Underweight"; badgeCls = "degraded"; }
+      else if (bmi >= 25 && bmi < 30) { cat = "Overweight"; badgeCls = "degraded"; }
+      else if (bmi >= 30) { cat = "Obesity range"; badgeCls = "critical"; }
+      out.innerHTML =
+        `BMI: <strong style="color:var(--green);font-size:17px;">${bmi.toFixed(1)}</strong> ` +
+        `<span class="badge ${badgeCls}">${escapeHtml(cat)}</span><br>` +
+        `Typical healthy adult range for ${escapeHtml(hCm)} cm: <b>${minW}–${maxW} kg</b>.<br>` +
+        `<span class="muted">Educational screening only — muscle mass, age, and ethnicity also affect ideal weight.</span>`;
+      showToast(`BMI calculated: ${bmi.toFixed(1)} (${cat})`);
+    }
+
+    function loadJSON(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
+      catch (_e) { return fallback; }
+    }
+
+    function renderWater() {
+      const today = new Date().toISOString().slice(0, 10);
+      const saved = loadJSON("pg_water", { date: today, count: 0 });
+      const count = saved.date === today ? Number(saved.count || 0) : 0;
+      document.getElementById("waterCount").textContent = count;
+      document.getElementById("waterBar").style.width = `${Math.min(100, (count / 8) * 100)}%`;
+    }
+    function addWater(delta) {
+      const today = new Date().toISOString().slice(0, 10);
+      const saved = loadJSON("pg_water", { date: today, count: 0 });
+      const base = saved.date === today ? Number(saved.count || 0) : 0;
+      const next = Math.max(0, Math.min(20, base + delta));
+      localStorage.setItem("pg_water", JSON.stringify({ date: today, count: next }));
+      renderWater();
+      if (next === 8 && delta > 0) showToast("Daily water goal reached! (8/8 glasses)");
+    }
+    function resetWater() {
+      const today = new Date().toISOString().slice(0, 10);
+      localStorage.setItem("pg_water", JSON.stringify({ date: today, count: 0 }));
+      renderWater();
+      showToast("Water tracker reset.");
+    }
+
+    function renderMeds() {
+      const today = new Date().toISOString().slice(0, 10);
+      const meds = loadJSON("pg_meds", []);
+      const box = document.getElementById("medList");
+      if (!meds.length) {
+        box.innerHTML = '<div class="muted">No reminders yet. Add a daily medicine or supplement above.</div>';
+        return;
+      }
+      box.innerHTML = meds.map((m, idx) => {
+        const taken = m.lastTaken === today;
+        return `
+          <div class="tk-item ${taken ? "done" : ""}">
+            <span><strong>${escapeHtml(m.time)}</strong> · ${escapeHtml(m.name)}</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn sm ${taken ? "" : "primary"}" onclick="toggleMed(${idx})">${taken ? "UNDO" : "TAKEN"}</button>
+              <button class="btn sm danger" onclick="deleteMed(${idx})">DEL</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+    function addMed() {
+      const name = document.getElementById("medName").value.trim();
+      const time = document.getElementById("medTime").value || "08:00";
+      if (!name) { showToast("Enter a medicine or supplement name.", "warn"); return; }
+      const meds = loadJSON("pg_meds", []);
+      meds.push({ name, time, lastTaken: "" });
+      meds.sort((a, b) => a.time.localeCompare(b.time));
+      localStorage.setItem("pg_meds", JSON.stringify(meds));
+      document.getElementById("medName").value = "";
+      renderMeds();
+      showToast(`Added reminder: ${name} at ${time}`);
+    }
+    function toggleMed(idx) {
+      const today = new Date().toISOString().slice(0, 10);
+      const meds = loadJSON("pg_meds", []);
+      if (!meds[idx]) return;
+      meds[idx].lastTaken = meds[idx].lastTaken === today ? "" : today;
+      localStorage.setItem("pg_meds", JSON.stringify(meds));
+      renderMeds();
+    }
+    function deleteMed(idx) {
+      const meds = loadJSON("pg_meds", []);
+      meds.splice(idx, 1);
+      localStorage.setItem("pg_meds", JSON.stringify(meds));
+      renderMeds();
+    }
+
+    function vitalStatus(sys, dia, sugar) {
+      if ((sys && sys >= 180) || (dia && dia >= 120)) return { label: "CRISIS - CALL DOCTOR", cls: "critical" };
+      if ((sys && sys >= 140) || (dia && dia >= 90) || (sugar && sugar >= 200)) return { label: "HIGH", cls: "critical" };
+      if ((sys && sys >= 125) || (dia && dia >= 82) || (sugar && sugar >= 140)) return { label: "ELEVATED", cls: "degraded" };
+      if (sugar && sugar < 70) return { label: "LOW SUGAR", cls: "critical" };
+      return { label: "NORMAL RANGE", cls: "healthy" };
+    }
+    function renderVitals() {
+      const list = loadJSON("pg_vitals", []);
+      const box = document.getElementById("vitalsList");
+      if (!list.length) {
+        box.innerHTML = '<div class="muted">No vitals logged yet.</div>';
+        return;
+      }
+      box.innerHTML = list.slice(0, 15).map((v) => {
+        const st = vitalStatus(v.sys, v.dia, v.sugar);
+        const parts = [];
+        if (v.sys || v.dia) parts.push(`BP ${escapeHtml(v.sys || "?")}/${escapeHtml(v.dia || "?")}`);
+        if (v.hr) parts.push(`HR ${escapeHtml(v.hr)} bpm`);
+        if (v.sugar) parts.push(`Sugar ${escapeHtml(v.sugar)} mg/dL`);
+        return `
+          <div class="tk-item">
+            <span><span class="muted">${escapeHtml(v.ts)}</span> · <b>${parts.join(" · ")}</b></span>
+            <span class="badge ${st.cls}">${st.label}</span>
+          </div>
+        `;
+      }).join("");
+    }
+    function logVital() {
+      const sys = parseInt(document.getElementById("vSys").value, 10) || null;
+      const dia = parseInt(document.getElementById("vDia").value, 10) || null;
+      const hr = parseInt(document.getElementById("vHr").value, 10) || null;
+      const sugar = parseInt(document.getElementById("vSugar").value, 10) || null;
+      if (!sys && !dia && !hr && !sugar) { showToast("Enter at least one reading.", "warn"); return; }
+      const list = loadJSON("pg_vitals", []);
+      list.unshift({ ts: new Date().toLocaleString(), sys, dia, hr, sugar });
+      localStorage.setItem("pg_vitals", JSON.stringify(list.slice(0, 100)));
+      ["vSys", "vDia", "vHr", "vSugar"].forEach((id) => { document.getElementById(id).value = ""; });
+      const st = vitalStatus(sys, dia, sugar);
+      renderVitals();
+      showToast(`Vital logged: ${st.label}`, st.cls === "critical" ? "error" : st.cls === "degraded" ? "warn" : "");
+    }
+    function clearVitals() {
+      localStorage.removeItem("pg_vitals");
+      renderVitals();
+      showToast("Vitals log cleared.");
+    }
+    function exportVitalsCSV() {
+      const list = loadJSON("pg_vitals", []);
+      if (!list.length) { showToast("No vitals to export yet.", "warn"); return; }
+      const rows = ["timestamp,systolic,diastolic,heart_rate_bpm,blood_sugar_mgdl"];
+      list.forEach((v) => rows.push(`"${String(v.ts).replace(/"/g, '""')}",${v.sys ?? ""},${v.dia ?? ""},${v.hr ?? ""},${v.sugar ?? ""}`));
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pulseguard-vitals.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported pulseguard-vitals.csv");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeGuide();
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    applyFontPref(localStorage.getItem("pg_font") || "mono");
+    applyFXPref(localStorage.getItem("pg_fx") || "on");
+    renderWater();
+    renderMeds();
+    renderVitals();
+
     initMatrixRain();
     init3DTilt();
     updateClock();
@@ -1453,9 +2083,14 @@
     connectSSE();
     setInterval(() => { loadOverview(); loadServices(); loadLogs(); }, 2500);
 
-    // If opened via /medicare, focus the Medicare AI console directly
+    // If opened via /medicare or #sre, jump to that view; otherwise restore saved mode
     if (window.location.pathname.startsWith("/medicare")) {
       setView("medicare");
+    } else if (window.location.hash === "#sre") {
+      setView("sre");
+    } else {
+      const savedView = localStorage.getItem("pg_view");
+      if (savedView && ["all", "sre", "medicare"].includes(savedView)) setView(savedView);
     }
   </script>
 </body>

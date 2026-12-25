@@ -1,0 +1,43 @@
+{
+  "name": "PulseGuard Command Center",
+  "short_name": "PulseGuard",
+  "description": "User-friendly SRE Telemetry & Medicare Health Guidance Console in 3D green/black theme.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020604",
+  "theme_color": "#00ff66",
+  "categories": ["productivity", "utilities", "health"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "SRE Telemetry",
+      "short_name": "SRE",
+      "url": "/#sre"
+    },
+    {
+      "name": "Medicare AI Chat",
+      "short_name": "Medicare",
+      "url": "/medicare"
+    }
+  ]
+}

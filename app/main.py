@@ -193,6 +193,30 @@ def create_app(
     async def medicare_page() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
 
+    @app.get("/manifest.json", include_in_schema=False)
+    async def pwa_manifest() -> FileResponse:
+        return FileResponse(STATIC_DIR / "manifest.json", media_type="application/manifest+json")
+
+    @app.get("/sw.js", include_in_schema=False)
+    async def pwa_service_worker() -> FileResponse:
+        return FileResponse(
+            STATIC_DIR / "sw.js",
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/icon.svg", include_in_schema=False)
+    async def pwa_icon_svg() -> FileResponse:
+        return FileResponse(STATIC_DIR / "icon.svg", media_type="image/svg+xml")
+
+    @app.get("/icon-192.png", include_in_schema=False)
+    async def pwa_icon_192() -> FileResponse:
+        return FileResponse(STATIC_DIR / "icon-192.png", media_type="image/png")
+
+    @app.get("/icon-512.png", include_in_schema=False)
+    async def pwa_icon_512() -> FileResponse:
+        return FileResponse(STATIC_DIR / "icon-512.png", media_type="image/png")
+
     @app.get("/api/v1/medicare/status")
     async def medicare_status() -> Dict[str, Any]:
         return get_provider_status()

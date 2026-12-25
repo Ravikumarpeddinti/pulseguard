@@ -54,7 +54,13 @@ flowchart LR
 
 ## Quick Start
 
-### Option 1: Run Locally (Python 3.11+)
+### Option 1: One-Click Windows App Launcher
+Double-click **`Start-PulseGuard.bat`** (auto-detects your Python environment, starts the server, and opens the app in your browser). Use **`Stop-PulseGuard.bat`** to stop it.
+
+### Install as a Desktop / Mobile App (PWA)
+Open `http://127.0.0.1:8000` in Chrome or Edge and click **`[+ INSTALL_APP]`** (or the browser's install icon) to launch PulseGuard as a standalone app window with quick shortcuts, **Font: Clean / Mono** reading toggle, **FX: On / Off** toggle, **Quick Guide**, toast alerts, a mobile bottom navigation bar, and the privacy-first **Everyday Health Toolkit** (**BMI Calculator**, **Daily Medication & Water Tracker**, **Vitals Logger with CSV export**, and **Emergency/First-Aid Quick Reference** — all stored strictly on your device via `localStorage`).
+
+### Option 2: Run Locally (Python 3.11+)
 ```bash
 git clone https://github.com/Ravikumarpeddinti/pulseguard.git
 cd pulseguard
