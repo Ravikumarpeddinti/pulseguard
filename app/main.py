@@ -17,12 +17,15 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from app.anomaly import AnomalyDetector
 from app.database import Database
+from app.medicare import get_provider_status, handle_medicare_chat
 from app.models import (
     ChaosInjectIn,
     IncidentStatus,
     IncidentUpdateIn,
     LogEntryIn,
     LogLevel,
+    MedicareChatIn,
+    MedicareChatOut,
     OverviewStats,
     SyntheticProbeIn,
     TelemetryIn,
@@ -185,6 +188,18 @@ def create_app(
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     async def dashboard() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/medicare", response_class=HTMLResponse, include_in_schema=False)
+    async def medicare_page() -> FileResponse:
+        return FileResponse(STATIC_DIR / "medicare.html")
+
+    @app.get("/api/v1/medicare/status")
+    async def medicare_status() -> Dict[str, Any]:
+        return get_provider_status()
+
+    @app.post("/api/v1/medicare/chat", response_model=MedicareChatOut)
+    async def medicare_chat(payload: MedicareChatIn) -> MedicareChatOut:
+        return await handle_medicare_chat(payload)
 
     @app.get("/health")
     async def healthcheck() -> Dict[str, Any]:

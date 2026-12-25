@@ -99,6 +99,18 @@ python -m unittest discover -s tests -v
 | `POST` | `/api/v1/synthetic/run` | Execute an automated QA/SLA synthetic health probe |
 | `GET` | `/api/v1/synthetic` | List recent synthetic QA probe results |
 | `GET` | `/api/v1/stream` | Server-Sent Events (SSE) live stream for metrics, logs, and incidents |
+| `GET` | `/medicare` | Open Medicare & Health Guidance landing page (3D green/black hacker theme) with chatbot UI |
+| `GET` | `/api/v1/medicare/status` | Active assistant engine (`local-kb`, `gemini`, or `openai`), privacy status & quick topics |
+| `POST` | `/api/v1/medicare/chat` | Stateless educational Medicare & symptom triage chat with red-flag safety checks |
+
+### Optional AI Mode for `/medicare`
+By default, `/medicare` runs completely offline using its built-in safe knowledge base and red-flag emergency guard. To enable live AI replies (with automatic local safety fallback), set one of:
+```bash
+export GEMINI_API_KEY="your-key"        # optional: GEMINI_MODEL="gemini-2.5-flash"
+# or
+export OPENAI_API_KEY="your-key"        # optional: OPENAI_MODEL="gpt-4o-mini"
+# optional override: MEDICARE_LLM_PROVIDER="auto" | "gemini" | "openai" | "local"
+```
 
 ---
 

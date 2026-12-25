@@ -97,3 +97,42 @@ class OverviewStats(BaseModel):
     mttr_seconds: Optional[float] = None
     services: List[Dict[str, Any]]
     active_faults: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class TriageLevel(str, Enum):
+    EMERGENCY = "EMERGENCY"
+    URGENT_CARE = "URGENT_CARE"
+    PRIMARY_CARE = "PRIMARY_CARE"
+    HOME_CARE = "HOME_CARE"
+    INFO = "INFO"
+
+
+class PatientContext(BaseModel):
+    age_range: Optional[str] = Field(default=None, max_length=32)
+    duration: Optional[str] = Field(default=None, max_length=64)
+    conditions: Optional[str] = Field(default=None, max_length=250)
+    allergies: Optional[str] = Field(default=None, max_length=250)
+    current_medications: Optional[str] = Field(default=None, max_length=300)
+
+
+class MedicareChatMessage(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
+class MedicareChatIn(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    patient_context: Optional[PatientContext] = None
+    history: List[MedicareChatMessage] = Field(default_factory=list, max_length=20)
+
+
+class MedicareChatOut(BaseModel):
+    reply: str
+    triage_level: TriageLevel
+    category: str
+    provider: str
+    is_emergency: bool = False
+    otc_and_care_options: List[str] = Field(default_factory=list)
+    questions_for_doctor: List[str] = Field(default_factory=list)
+    safety_notes: List[str] = Field(default_factory=list)
+    disclaimer: str
