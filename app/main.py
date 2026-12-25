@@ -19,6 +19,7 @@ from app.anomaly import AnomalyDetector
 from app.database import Database
 from app.models import (
     ChaosInjectIn,
+    IncidentStatus,
     IncidentUpdateIn,
     LogEntryIn,
     LogLevel,
@@ -236,10 +237,12 @@ def create_app(
 
     @app.get("/api/v1/incidents")
     async def list_incidents(
-        status: Optional[str] = None,
+        status: Optional[IncidentStatus] = None,
         limit: int = Query(default=50, ge=1, le=200),
     ) -> List[Dict[str, Any]]:
-        return engine.db.get_incidents(status=status, limit=limit)
+        return engine.db.get_incidents(
+            status=status.value if status else None, limit=limit
+        )
 
     @app.patch("/api/v1/incidents/{incident_id}")
     async def update_incident(

@@ -492,17 +492,27 @@
       drawChart();
     }
 
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[ch]);
+    }
+
     async function loadServices() {
       const res = await fetch("/api/v1/services");
       const data = await res.json();
       const tbody = document.getElementById("serviceTable");
       tbody.innerHTML = (data.services || []).map(s => `
         <tr>
-          <td><strong>${s.service}</strong></td>
-          <td>${s.p95_ms} ms</td>
-          <td>${s.error_rate_pct}%</td>
-          <td>${s.cpu_pct}% / ${s.memory_pct}%</td>
-          <td><span class="badge ${(s.health || "").toLowerCase()}">${s.health}</span></td>
+          <td><strong>${escapeHtml(s.service)}</strong></td>
+          <td>${escapeHtml(s.p95_ms)} ms</td>
+          <td>${escapeHtml(s.error_rate_pct)}%</td>
+          <td>${escapeHtml(s.cpu_pct)}% / ${escapeHtml(s.memory_pct)}%</td>
+          <td><span class="badge ${escapeHtml((s.health || "").toLowerCase())}">${escapeHtml(s.health)}</span></td>
         </tr>
       `).join("");
     }
@@ -522,25 +532,31 @@
         container.innerHTML = '<div class="muted">No incidents recorded.</div>';
         return;
       }
-      container.innerHTML = items.map(i => `
+      container.innerHTML = items.map(i => {
+        const id = Number(i.id);
+        const safeService = escapeHtml(i.service);
+        const safeSeverity = escapeHtml(i.severity);
+        const safeStatus = escapeHtml(i.status);
+        return `
         <div class="incident-item">
           <div class="incident-head">
             <div>
-              <strong>#${i.id} · ${i.service}</strong>
-              <span class="badge ${(i.severity || "").toLowerCase()}">${i.severity}</span>
-              <span class="badge ${(i.status || "").toLowerCase()}">${i.status}</span>
+              <strong>#${id} · ${safeService}</strong>
+              <span class="badge ${safeSeverity.toLowerCase()}">${safeSeverity}</span>
+              <span class="badge ${safeStatus.toLowerCase()}">${safeStatus}</span>
             </div>
-            <span class="muted">x${i.occurrence_count ?? i.occurrences ?? 1}</span>
+            <span class="muted">x${escapeHtml(i.occurrence_count ?? i.occurrences ?? 1)}</span>
           </div>
-          <div style="margin-top:4px; font-size:13px;">${i.title}</div>
-          <div class="muted" style="margin-top:3px;">${i.root_cause_hint}</div>
+          <div style="margin-top:4px; font-size:13px;">${escapeHtml(i.title)}</div>
+          <div class="muted" style="margin-top:3px;">${escapeHtml(i.root_cause_hint)}</div>
           <div class="incident-actions">
-            ${i.status === "OPEN" ? `<button class="sm" onclick="updateIncident(${i.id}, 'ACKNOWLEDGED')">Acknowledge</button>` : ""}
-            ${i.status !== "RESOLVED" ? `<button class="sm primary" onclick="updateIncident(${i.id}, 'RESOLVED')">Resolve</button>` : ""}
-            <button class="sm" onclick="inspectTrace('${i.service}')">View Logs</button>
+            ${i.status === "OPEN" ? `<button class="sm" onclick="updateIncident(${id}, 'ACKNOWLEDGED')">Acknowledge</button>` : ""}
+            ${i.status !== "RESOLVED" ? `<button class="sm primary" onclick="updateIncident(${id}, 'RESOLVED')">Resolve</button>` : ""}
+            <button class="sm" data-service="${safeService}" onclick="inspectTrace(this.dataset.service)">View Logs</button>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     async function loadLogs() {
@@ -552,11 +568,15 @@
       const res = await fetch(`/api/v1/logs?${params.toString()}`);
       const data = await res.json();
       const items = Array.isArray(data) ? data : (data.items || []);
-      document.getElementById("logBox").innerHTML = items.map(l => `
-        <div class="log-row log-${l.level}">
-          <strong>[${l.level}]</strong> ${l.service} · trace=${l.trace_id} · ${l.message}
+      document.getElementById("logBox").innerHTML = items.map(l => {
+        const safeLevel = escapeHtml(l.level);
+        const tracePart = l.trace_id ? ` · trace=${escapeHtml(l.trace_id)}` : "";
+        return `
+        <div class="log-row log-${safeLevel}">
+          <strong>[${safeLevel}]</strong> ${escapeHtml(l.service)}${tracePart} · ${escapeHtml(l.message)}
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     const SYNTHETIC_ENDPOINTS = {

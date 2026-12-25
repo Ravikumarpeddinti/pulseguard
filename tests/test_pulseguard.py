@@ -58,6 +58,54 @@ class TestAnomalyDetector(unittest.TestCase):
         self.assertTrue(last_res.is_anomaly)
         self.assertEqual(last_res.anomaly_type, "ERROR_CASCADE")
 
+    def test_detects_resource_exhaustion(self) -> None:
+        detector = AnomalyDetector()
+        res = detector.evaluate(
+            TelemetryIn(
+                service="inventory-sync",
+                endpoint="/api/v1/stock/reserve",
+                status_code=200,
+                latency_ms=110.0,
+                cpu_pct=70.0,
+                memory_pct=94.5,
+            )
+        )
+        self.assertTrue(res.is_anomaly)
+        self.assertEqual(res.anomaly_type, "RESOURCE_EXHAUSTION")
+        self.assertEqual(res.severity.value if res.severity else None, "CRITICAL")
+
+    def test_single_5xx_does_not_pollute_healthy_baseline(self) -> None:
+        detector = AnomalyDetector(min_samples=3)
+        for _ in range(10):
+            detector.evaluate(
+                TelemetryIn(
+                    service="billing-api",
+                    endpoint="/api/v1/invoice",
+                    status_code=200,
+                    latency_ms=40.0,
+                )
+            )
+        # Single transient 500 (1/11 = 9.1% < 15%, latency 150ms < 180ms spike floor)
+        # should not shift the healthy latency baseline
+        res = detector.evaluate(
+            TelemetryIn(
+                service="billing-api",
+                endpoint="/api/v1/invoice",
+                status_code=500,
+                latency_ms=150.0,
+            )
+        )
+        self.assertFalse(res.is_anomaly)
+        follow_up = detector.evaluate(
+            TelemetryIn(
+                service="billing-api",
+                endpoint="/api/v1/invoice",
+                status_code=200,
+                latency_ms=40.0,
+            )
+        )
+        self.assertEqual(follow_up.baseline_ms, 40.0)
+
 
 class TestPulseGuardAPI(unittest.TestCase):
     def setUp(self) -> None:
@@ -179,6 +227,86 @@ class TestPulseGuardAPI(unittest.TestCase):
 
         clear = self.client.post("/api/v1/chaos/clear")
         self.assertEqual(clear.status_code, 200)
+
+        probes = self.client.get("/api/v1/synthetic")
+        self.assertEqual(probes.status_code, 200)
+        self.assertGreaterEqual(len(probes.json()), 1)
+
+    def test_logs_metrics_filtering_and_incident_validation(self) -> None:
+        # Ingest structured logs and verify filtering
+        log_resp = self.client.post(
+            "/api/v1/logs/ingest",
+            json={
+                "service": "order-api",
+                "level": "ERROR",
+                "message": "Database deadlock on checkout",
+                "trace_id": "trc-test-123",
+                "metadata": {"attempt": 2},
+            },
+        )
+        self.assertEqual(log_resp.status_code, 201)
+
+        self.client.post(
+            "/api/v1/logs/ingest",
+            json={
+                "service": "auth-service",
+                "level": "INFO",
+                "message": "User login ok",
+            },
+        )
+
+        filtered = self.client.get(
+            "/api/v1/logs", params={"service": "order-api", "level": "ERROR", "search": "deadlock"}
+        )
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(len(filtered.json()), 1)
+        self.assertEqual(filtered.json()[0]["trace_id"], "trc-test-123")
+
+        # Metrics filter by service
+        self.client.post(
+            "/api/v1/telemetry/ingest",
+            json={"service": "order-api", "endpoint": "/api/v1/orders", "status_code": 200, "latency_ms": 50.0},
+        )
+        self.client.post(
+            "/api/v1/telemetry/ingest",
+            json={"service": "auth-service", "endpoint": "/api/v1/login", "status_code": 200, "latency_ms": 30.0},
+        )
+        metrics = self.client.get("/api/v1/metrics", params={"service": "order-api"})
+        self.assertEqual(metrics.status_code, 200)
+        self.assertEqual(len(metrics.json()), 1)
+        self.assertEqual(metrics.json()[0]["service"], "order-api")
+
+        # Invalid status query parameter returns 422; unknown incident returns 404
+        bad_status = self.client.get("/api/v1/incidents", params={"status": "BOGUS"})
+        self.assertEqual(bad_status.status_code, 422)
+
+        missing = self.client.patch("/api/v1/incidents/99999", json={"status": "RESOLVED"})
+        self.assertEqual(missing.status_code, 404)
+
+    def test_reopening_resolved_incident_clears_resolved_at(self) -> None:
+        r = self.client.post(
+            "/api/v1/telemetry/ingest",
+            json={
+                "service": "payment-gateway",
+                "endpoint": "/api/v1/charge",
+                "status_code": 200,
+                "latency_ms": 950.0,
+            },
+        )
+        inc_id = r.json()["incident"]["id"]
+
+        resolved = self.client.patch(f"/api/v1/incidents/{inc_id}", json={"status": "RESOLVED"})
+        self.assertEqual(resolved.status_code, 200)
+        self.assertIsNotNone(resolved.json()["resolved_at"])
+
+        reopened = self.client.patch(f"/api/v1/incidents/{inc_id}", json={"status": "OPEN"})
+        self.assertEqual(reopened.status_code, 200)
+        self.assertEqual(reopened.json()["status"], "OPEN")
+        self.assertIsNone(reopened.json()["resolved_at"])
+
+        valid_open = self.client.get("/api/v1/incidents", params={"status": "OPEN"})
+        self.assertEqual(valid_open.status_code, 200)
+        self.assertEqual(len(valid_open.json()), 1)
 
 
 if __name__ == "__main__":

@@ -109,16 +109,17 @@ class AnomalyDetector:
                 root_cause_hint=hint,
             )
 
-        # Only update healthy baseline window with non-anomalous latency points
-        win.latencies.append(event.latency_ms)
-        if not win.initialized:
-            win.ewma_latency = event.latency_ms
-            win.initialized = True
-        else:
-            win.ewma_latency = (
-                self.ewma_alpha * event.latency_ms
-                + (1.0 - self.ewma_alpha) * win.ewma_latency
-            )
+        # Only update healthy baseline window with non-anomalous, non-5xx latency points
+        if event.status_code < 500:
+            win.latencies.append(event.latency_ms)
+            if not win.initialized:
+                win.ewma_latency = event.latency_ms
+                win.initialized = True
+            else:
+                win.ewma_latency = (
+                    self.ewma_alpha * event.latency_ms
+                    + (1.0 - self.ewma_alpha) * win.ewma_latency
+                )
 
         return AnomalyResult(
             is_anomaly=False,

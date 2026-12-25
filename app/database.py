@@ -205,20 +205,23 @@ class Database:
         self, incident_id: int, status: str, resolution_note: Optional[str] = None
     ) -> Optional[Dict[str, Any]]:
         now = datetime.now(timezone.utc).isoformat()
-        resolved_at = now if status == "RESOLVED" else None
         with self._lock:
             existing = self._conn.execute(
                 "SELECT * FROM incidents WHERE id = ?", (incident_id,)
             ).fetchone()
             if not existing:
                 return None
+            if status == "RESOLVED":
+                resolved_at = existing["resolved_at"] or now
+            else:
+                resolved_at = None
             self._conn.execute(
                 """
                 UPDATE incidents
                 SET status = ?,
                     resolution_note = COALESCE(?, resolution_note),
                     updated_at = ?,
-                    resolved_at = COALESCE(?, resolved_at)
+                    resolved_at = ?
                 WHERE id = ?
                 """,
                 (status, resolution_note, now, resolved_at, incident_id),
